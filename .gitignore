@@ -1,0 +1,5 @@
+tools/shots/
+tools/check/
+tools/layout.partial.json
+__pycache__/
+*.pyc
