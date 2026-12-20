@@ -107,7 +107,6 @@ save(trim(deco.crop((0, 0, deco.width, 272))), "toran.png")
 
 # ---------- Cut-outs that are already transparent ----------
 for key, h in {
-    "arch": "6e951770041a3302.png",      # peacock arch with curtains
     "scroll": "b36eabfe91ab8e9d.png",    # hanging banner for each function
     "mandap": "2fb42ab8b795d62b.png",
     "guests": "94eb2c13ed1a6390.png",    # seated guests facing the priest
@@ -124,8 +123,9 @@ for key, h in {
 
 # ---------- Full painting, copied untouched ----------
 import shutil
-shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "hall.jpg")  # arch framing the palace on the river
-print("hall.jpg copied")
+shutil.copyfile(g("421f5009f2a8678c.jpeg"), OUT / "room.jpg")    # palace room behind the invitation
+shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
+print("room.jpg, arcade.jpg copied")
 
 # ---------- Lake backdrop: river, bridge and town, without the painted gate ----------
 # Left part of the panorama plus its mirror image, so it repeats sideways with no seam.

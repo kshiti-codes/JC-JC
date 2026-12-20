@@ -18,11 +18,11 @@ import { content, type Picture } from "./content"
 const ART_DIR = `${import.meta.env.BASE_URL}art/`
 const ART = {
     lake: ART_DIR + "lake.png",
-    hall: ART_DIR + "hall.jpg",
+    room: ART_DIR + "room.jpg",
+    arcade: ART_DIR + "arcade.jpg",
     facade: ART_DIR + "facade.png",
     doorLeft: ART_DIR + "door-left.png",
     doorRight: ART_DIR + "door-right.png",
-    arch: ART_DIR + "arch.png",
     scroll: ART_DIR + "scroll.png",
     toran: ART_DIR + "toran.png",
     mandap: ART_DIR + "mandap.png",
@@ -112,7 +112,8 @@ const CSS = `
 .uw .stop-at{position:absolute;top:0;width:100cqw;height:1px;left:calc(var(--i)*var(--step));pointer-events:none}
 .uw .hall .head{position:sticky;left:0;z-index:6;width:100cqw;height:0;padding-top:3.2cqh}
 .uw .hall .at{position:absolute;left:calc(50cqw + var(--i)*var(--step));translate:-50% 0;max-width:none}
-.uw .hall .arch{z-index:1;top:var(--head);width:calc(var(--step)*2.17);height:auto}
+/* The celebrations room: one painted arch for every two functions, side by side like a colonnade. */
+.uw .hall .arcade{z-index:1;top:0;bottom:0;height:100%;width:calc(var(--step)*2);object-fit:cover;object-position:50% 0}
 .uw .hall .people{z-index:6;height:auto;bottom:calc(var(--bar) - 2px + var(--y)*var(--step));width:calc(var(--w)*var(--step));margin-left:calc(var(--x)*var(--step))}
 /* Figures painted on cream paper: multiply makes the paper vanish into the ivory floor, the mask softens its edge. */
 .uw .hall .people.paper{mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent);-webkit-mask-size:100% 125%;mask-size:100% 125%;-webkit-mask-position:50% 0;mask-position:50% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
@@ -144,7 +145,7 @@ const CSS = `
 @container (min-aspect-ratio:3/4){
  .uw .strip{--tuck:30cqw}
  .uw .entry{--gh:76cqh}
- .uw .painting{width:min(104cqw,100cqh);-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}
+ .uw .painting{width:112cqw;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
  .uw .entry{--zoom:8}
  .uw .bar{padding-left:32px;padding-right:32px}
 }
@@ -418,7 +419,7 @@ export default function WeddingInvitation() {
             <div className="ground" />
 
             <section className="scene" data-stop="" aria-label={SCENES[1]}>
-                {art("hall", "painting")}
+                {art("room", "painting")}
                 <div
                     className="abs"
                     style={{ zIndex: 4, left: "50%", top: "-1cqh", width: "min(104cqw,66cqh)", translate: "-50% 0" }}
@@ -496,18 +497,18 @@ export default function WeddingInvitation() {
                     <i key={i} className="stop-at" data-stop="" style={at(i)} />
                 ))}
                 <div className="head center">
-                    <div className="rise">
+                    <div className="rise veil" style={{ width: "fit-content", margin: "0 auto", padding: "0 24px" }}>
                         <h2 className="display title">{p.celebrations.title}</h2>
                         <p className="it">{p.celebrations.subtitle}</p>
                     </div>
                 </div>
-                {/* One arch for every two functions; extra arches run back behind the invitation on wide screens. */}
+                {/* One arch for every two functions; extra arches run back behind the invitation, so the rooms join. */}
                 {Array.from({ length: pairs + 4 }, (_, k) => (
                     <img
                         key={k}
-                        className="at arch"
+                        className="at arcade"
                         style={at((k - 4) * 2 + 0.5)}
-                        src={ART.arch}
+                        src={ART.arcade}
                         alt=""
                         draggable={false}
                         decoding="async"
