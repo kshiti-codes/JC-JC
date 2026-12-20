@@ -2,6 +2,7 @@ import {
     version,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useRef,
     useState,
     type CSSProperties,
@@ -38,11 +39,11 @@ const SCENES = ["Gate", "Invitation", "Celebrations", "Ceremony"]
 // The picture under each scroll: width, sideways nudge and height off the floor, all in scroll-steps.
 // "paper" pictures are painted on cream paper: the page blends the paper away.
 const PICTURES: Record<Exclude<Picture, "none">, { w: number; x?: number; y?: number; paper?: boolean; soft?: boolean }> = {
-    haldi: { w: 1.2, x: 0.04, paper: true },
-    ladies: { w: 1.2, x: 0.03, paper: true },
-    baraat: { w: 1.25, paper: true },
+    haldi: { w: 0.86, paper: true },
+    ladies: { w: 0.86, paper: true },
+    baraat: { w: 0.9, paper: true },
     guests: { w: 0.8, soft: true },
-    mandap: { w: 0.66, y: 0.05 },
+    mandap: { w: 0.56 },
 }
 
 const CSS = `
@@ -62,7 +63,9 @@ const CSS = `
 .uw .scene{position:relative;flex:0 0 auto;width:100cqw;height:100%}
 .uw .lake{position:absolute;z-index:0;inset:0;background-repeat:repeat-x;background-size:auto 100%;background-position:calc(50cqw - 143cqh) 0}
 .uw .ground{position:absolute;z-index:2;left:0;right:0;bottom:0;height:calc(var(--bar) + var(--step)*.36);background:linear-gradient(180deg,transparent,#F9F4EB 26%)}
-.uw .painting{position:absolute;z-index:3;left:50%;top:0;translate:-50% 0;width:126cqw;max-width:none;height:100%;object-fit:cover;object-position:50% 0;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+/* The palace room, shown whole: the room is as wide as the painting at full height. */
+.uw .room{width:max(100cqw,calc(100cqh*1493/640))}
+.uw .painting{position:absolute;z-index:3;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .uw .abs{position:absolute}
 .uw img{display:block;-webkit-user-drag:none;user-select:none}
 
@@ -108,18 +111,19 @@ const CSS = `
 @keyframes uw-walk{60%{opacity:1}100%{transform:scale(var(--zoom));opacity:0}}
 @keyframes uw-arrive{from{transform:scale(1.3)}to{transform:none}}
 
-.uw .hall{width:calc(100cqw + (var(--n) - 1)*var(--step))}
+/* Celebrations: one whole arch painting per function. --ah is its height, so it fits both the screen height (under the title) and width. */
+.uw .hall{--ah:min(100cqh - var(--head) + 12px,100cqw*1344/756);--step:calc(var(--ah)*756/1344);width:calc(100cqw + (var(--n) - 1)*var(--step))}
 .uw .stop-at{position:absolute;top:0;width:100cqw;height:1px;left:calc(var(--i)*var(--step));pointer-events:none}
 .uw .hall .head{position:sticky;left:0;z-index:6;width:100cqw;height:0;padding-top:3.2cqh}
 .uw .hall .at{position:absolute;left:calc(50cqw + var(--i)*var(--step));translate:-50% 0;max-width:none}
 /* The celebrations room: one painted arch for every two functions, side by side like a colonnade. */
-.uw .hall .arcade{z-index:1;top:0;bottom:0;height:100%;width:calc(var(--step)*2);object-fit:cover;object-position:50% 0}
-.uw .hall .people{z-index:6;height:auto;bottom:calc(var(--bar) - 2px + var(--y)*var(--step));width:calc(var(--w)*var(--step));margin-left:calc(var(--x)*var(--step))}
+.uw .hall .arcade{z-index:3;bottom:0;height:var(--ah);width:var(--step)}
+.uw .hall .people{z-index:6;height:auto;bottom:calc(var(--ah)*.035 + var(--y)*var(--step));width:calc(var(--w)*var(--step));margin-left:calc(var(--x)*var(--step))}
 /* Figures painted on cream paper: multiply makes the paper vanish into the ivory floor, the mask softens its edge. */
 .uw .hall .people.paper{mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent);-webkit-mask-size:100% 125%;mask-size:100% 125%;-webkit-mask-position:50% 0;mask-position:50% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 /* Scenes with their own floor: fade the sides and top so they melt into the hall. */
 .uw .hall .people.soft{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 22%);-webkit-mask-composite:source-in;mask-composite:intersect}
-.uw .banner{z-index:5;top:calc(var(--head) - var(--step)*.08);width:calc(var(--step)*.74);aspect-ratio:670/1261;container-type:size}
+.uw .banner{z-index:5;top:calc(100cqh - var(--ah)*.86);width:calc(var(--step)*.5);aspect-ratio:670/1261;container-type:size}
 .uw .banner .cloth{position:relative;width:100%;height:100%;clip-path:inset(0 0 83% 0);transition:clip-path 1.5s cubic-bezier(.3,.7,.25,1) .1s}
 .uw .banner img{width:100%;height:100%}
 .uw .banner .text{position:absolute;left:25%;right:25%;top:21%;bottom:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance;isolation:isolate;opacity:0;transition:opacity .9s ease .9s}
@@ -145,7 +149,6 @@ const CSS = `
 @container (min-aspect-ratio:3/4){
  .uw .strip{--tuck:30cqw}
  .uw .entry{--gh:76cqh}
- .uw .painting{width:112cqw;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
  .uw .entry{--zoom:8}
  .uw .bar{padding-left:32px;padding-right:32px}
 }
@@ -219,6 +222,13 @@ export default function WeddingInvitation() {
         }
     }, [phase, enter])
 
+    // Start on the middle of the palace room.
+    useLayoutEffect(() => {
+        const el = deck.current
+        const room = el?.querySelector<HTMLElement>(".room")
+        if (el && room) el.scrollLeft = (room.offsetWidth - el.clientWidth) / 2 // offsets ignore the zoom transform
+    }, [])
+
     // Never leave a guest stuck at the door if the animation event is missed.
     useEffect(() => {
         if (phase !== "opening") return
@@ -276,7 +286,7 @@ export default function WeddingInvitation() {
         const onScroll = () => {
             const x = stopsX()
             if (prog.current)
-                prog.current.style.transform = `scaleX(${Math.max(0.02, el.scrollLeft / (x[x.length - 1] || 1))})`
+                prog.current.style.transform = `scaleX(${Math.max(0.02, (el.scrollLeft - x[0]) / (x[x.length - 1] - x[0] || 1))})`
             setLast(el.scrollLeft > x[x.length - 1] - 40)
             const i = x.reduce(
                 (best, v, k) => (Math.abs(v - el.scrollLeft) < Math.abs(x[best] - el.scrollLeft) ? k : best),
@@ -418,7 +428,8 @@ export default function WeddingInvitation() {
             <div className="lake" style={{ backgroundImage: `url("${ART.lake}")` }} />
             <div className="ground" />
 
-            <section className="scene" data-stop="" aria-label={SCENES[1]}>
+            <section className="scene room" aria-label={SCENES[1]}>
+                <i className="stop-at" data-stop="" style={{ left: "calc(50% - 50cqw)" }} />
                 {art("room", "painting")}
                 <div
                     className="abs"
@@ -502,12 +513,12 @@ export default function WeddingInvitation() {
                         <p className="it">{p.celebrations.subtitle}</p>
                     </div>
                 </div>
-                {/* One arch for every two functions; extra arches run back behind the invitation, so the rooms join. */}
-                {Array.from({ length: pairs + 4 }, (_, k) => (
+                {/* One whole arch per function: its scroll hangs inside, its figures stand on its floor. */}
+                {p.events.map((_, k) => (
                     <img
                         key={k}
                         className="at arcade"
-                        style={at((k - 4) * 2 + 0.5)}
+                        style={at(k)}
                         src={ART.arcade}
                         alt=""
                         draggable={false}
@@ -605,7 +616,7 @@ export default function WeddingInvitation() {
             {phase !== "in" && gate}
             {phase === "in" && (
                 <div className="bar">
-                    <button type="button" className="hint" onClick={() => (last ? glideTo(0, 420) : go(1))}>
+                    <button type="button" className="hint" onClick={() => (last ? glideTo(stopsX()[0] ?? 0, 420) : go(1))}>
                         {last ? "‹ Back to start" : "Swipe or scroll ›››"}
                     </button>
                     <div
