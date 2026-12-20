@@ -22,9 +22,6 @@ const ART = {
     lake: ART_DIR + "lake.png",
     room: ART_DIR + "room.jpg",
     arcade: ART_DIR + "arcade.jpg",
-    facade: ART_DIR + "facade.png",
-    doorLeft: ART_DIR + "door-left.png",
-    doorRight: ART_DIR + "door-right.png",
     scroll: ART_DIR + "scroll.png",
     toran: ART_DIR + "toran.png",
     mandap: ART_DIR + "mandap.png",
@@ -55,7 +52,7 @@ const CSS = `
 .uw button,.uw input,.uw textarea{font:inherit;color:inherit}
 .uw button{cursor:pointer}
 .uw :focus-visible{outline:2px solid var(--teal);outline-offset:3px}
-.uw{--bar:calc(68px + env(safe-area-inset-bottom));--u:min(100cqw,56cqh);--head:calc(3.2cqh + 34px + clamp(38px,calc(var(--u)*.115),62px));--step:min(80cqw,(100cqh - var(--head) - var(--bar))/2.03);--gh:72cqh;--zoom:5}
+.uw{--bar:calc(68px + env(safe-area-inset-bottom));--u:min(100cqw,56cqh);--head:calc(3.2cqh + 34px + clamp(38px,calc(var(--u)*.115),62px));--step:min(80cqw,(100cqh - var(--head) - var(--bar))/2.03)}
 .uw .deck{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:none;touch-action:pan-x;transform-origin:50% 58%}
 .uw .deck::-webkit-scrollbar{display:none}
 .uw .strip{position:relative;display:flex;width:max-content;height:100%;overflow:clip;isolation:isolate}
@@ -89,27 +86,10 @@ const CSS = `
 .uw .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:99px;border:1px solid var(--gold);background:var(--teal);color:var(--ivory);text-decoration:none;font-size:15px;white-space:nowrap;transition:transform .2s ease,background .2s ease}
 .uw .pill:active{transform:scale(.97)}
 .uw .pill.ghost{background:var(--ivory);color:var(--teal)}
-.uw .entry{position:absolute;inset:0;z-index:20;overflow:hidden;transform-origin:50% calc(91cqh - var(--gh)*.31)}
-/* The sky has a hole exactly where the doorway is, so the first scene shows through the open doors. */
-.uw .sky{--door-w:calc(var(--gh)*.3417);--door-h:calc(var(--gh)*.5491);position:absolute;inset:0;background:var(--ivory);-webkit-mask:linear-gradient(#000,#000) 0 0/100% 100% no-repeat,linear-gradient(#000,#000) left 50% bottom calc(9cqh + var(--gh)*.0421)/var(--door-w) var(--door-h) no-repeat;-webkit-mask-composite:xor;mask:linear-gradient(#000,#000) 0 0/100% 100% no-repeat,linear-gradient(#000,#000) left 50% bottom calc(9cqh + var(--gh)*.0421)/var(--door-w) var(--door-h) no-repeat;mask-composite:exclude}
-.uw .sky .lake{opacity:.8}
-.uw .sky .mist{position:absolute;z-index:2;left:0;right:0;bottom:0;height:34cqh;background:linear-gradient(180deg,transparent,var(--ivory) 62%)}
-.uw .gate{position:absolute;z-index:3;left:50%;bottom:9cqh;height:var(--gh);aspect-ratio:706/641;transform:translateX(-50%)}
-.uw .gate .facade{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
-.uw .doorway{position:absolute;z-index:2;left:34.56%;right:34.42%;top:40.87%;bottom:4.21%;perspective:900px;perspective-origin:50% 55%}
-.uw .doorway .leaf{position:absolute;top:0;width:50%;height:100%;max-width:none;transition:transform 2s cubic-bezier(.5,.04,.3,1),filter 2s ease}
-.uw .doorway .l{left:0;transform-origin:0 50%}.uw .doorway .r{right:0;transform-origin:100% 50%}
-.uw .go .l{transform:rotateY(84deg);filter:brightness(.72)}
-.uw .go .r{transform:rotateY(-84deg);filter:brightness(.72)}
-.uw .fade{transition:opacity .5s ease,visibility .5s}
-.uw .go .fade{opacity:0;visibility:hidden}
-/* Opening shot: the doors swing, then the camera walks through the doorway while the room behind settles into place. */
-.uw .entry.go{animation:uw-walk 2.7s cubic-bezier(.62,.02,.55,.95) .9s forwards}
 .uw .deck.wait{transform:scale(1.3)}
-.uw .deck.arrive{animation:uw-arrive 2.7s cubic-bezier(.5,.05,.25,1) .9s both}
+.uw .deck.arrive{animation:uw-arrive 3.2s cubic-bezier(.5,.05,.25,1) .9s both}
 .uw .veil::before{transition:opacity 1.2s ease}
 .uw .wait .veil::before,.uw .arrive .veil::before{opacity:0}
-@keyframes uw-walk{60%{opacity:1}100%{transform:scale(var(--zoom));opacity:0}}
 @keyframes uw-arrive{from{transform:scale(1.3)}to{transform:none}}
 
 /* Celebrations: one whole arch painting per function. --ah is its height, so it fits both the screen height (under the title) and width. */
@@ -149,8 +129,6 @@ const CSS = `
 
 @container (min-aspect-ratio:3/4){
  .uw .strip{--tuck:30cqw}
- .uw .entry{--gh:76cqh}
- .uw .entry{--zoom:8}
  .uw .bar{padding-left:32px;padding-right:32px}
 }
 @container (max-height:700px){
@@ -175,60 +153,20 @@ export default function WeddingInvitation() {
     const activeRef = useRef(0)
     const [active, setActive] = useState(0)
     const [last, setLast] = useState(false)
-    const [phase, setPhase] = useState<"intro" | "closed" | "opening" | "in">("intro")
-    const introEnd = useRef(0)
-    const introDone = useCallback(() => {
-        introEnd.current = performance.now()
-        setPhase("closed")
-    }, [])
+    // intro: the opener painting; opening: its door swings and the camera walks in; in: the invitation
+    const [phase, setPhase] = useState<"intro" | "opening" | "in">("intro")
+    const doorsOpen = useCallback(() => setPhase("opening"), [])
+    const walkedIn = useCallback(() => setPhase("in"), [])
     const n = p.events.length
     const pairs = Math.ceil(n / 2)
     const stops = n + 2 // invitation, every function, ceremony
 
-    const enter = useCallback(() => {
-        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        // the opener's last swipe can still be moving: don't let it open the doors by itself
-        if (performance.now() - introEnd.current < 900) return
-        setPhase((v) => (v === "closed" ? (calm ? "in" : "opening") : v))
-    }, [])
     const stopsX = useCallback(() => {
         const el = deck.current
         if (!el) return []
         const left = el.getBoundingClientRect().left - el.scrollLeft
         return Array.from(el.querySelectorAll("[data-stop]"), (s) => s.getBoundingClientRect().left - left)
     }, [])
-
-    // Before the doors open, any swipe, wheel turn or key opens them.
-    useEffect(() => {
-        if (phase !== "closed") return
-        let y = 0,
-            x = 0
-        const key = (e: KeyboardEvent) => {
-            if (
-                ["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key) &&
-                !(e.target as Element).closest?.("button")
-            )
-                enter()
-        }
-        const start = (e: TouchEvent) => {
-            x = e.touches[0].clientX
-            y = e.touches[0].clientY
-        }
-        const end = (e: TouchEvent) => {
-            const t = e.changedTouches[0]
-            if (Math.hypot(t.clientX - x, t.clientY - y) > 40) enter()
-        }
-        window.addEventListener("wheel", enter, { passive: true })
-        window.addEventListener("keydown", key)
-        window.addEventListener("touchstart", start, { passive: true })
-        window.addEventListener("touchend", end)
-        return () => {
-            window.removeEventListener("wheel", enter)
-            window.removeEventListener("keydown", key)
-            window.removeEventListener("touchstart", start)
-            window.removeEventListener("touchend", end)
-        }
-    }, [phase, enter])
 
     // Start on the middle of the palace room.
     useLayoutEffect(() => {
@@ -240,7 +178,7 @@ export default function WeddingInvitation() {
     // Never leave a guest stuck at the door if the animation event is missed.
     useEffect(() => {
         if (phase !== "opening") return
-        const t = setTimeout(() => setPhase("in"), 4200)
+        const t = setTimeout(() => setPhase("in"), 6000)
         return () => clearTimeout(t)
     }, [phase])
 
@@ -391,44 +329,6 @@ export default function WeddingInvitation() {
         </div>
     )
     const big: CSSProperties = { fontSize: "clamp(36px,calc(var(--u)*.11),56px)" }
-
-    // ---------- 1 Gate ----------
-    const gate = (
-        <div
-            className={cx("entry", phase === "opening" && "go")}
-            onAnimationEnd={(e) => {
-                if (e.animationName === "uw-walk") setPhase("in")
-            }}
-        >
-            <div className="sky">
-                <div className="lake" style={{ backgroundImage: `url("${ART.lake}")`, backgroundPosition: "50% 0" }} />
-                <div className="mist" />
-            </div>
-            <div className="gate">
-                <div className="doorway">
-                    {art("doorLeft", "leaf l")}
-                    {art("doorRight", "leaf r")}
-                </div>
-                {art("facade", "facade")}
-            </div>
-            <div className="abs center fade" style={{ zIndex: 4, left: 0, right: 0, top: "5cqh" }}>
-                <p className="hi" style={{ fontSize: "clamp(26px,calc(var(--u)*.075),40px)" }}>
-                    {p.gate.welcome}
-                </p>
-                <p className="small">{p.gate.tagline}</p>
-            </div>
-            <div
-                className="abs"
-                style={{ zIndex: 4, inset: 0, cursor: phase === "closed" ? "pointer" : undefined }}
-                onClick={enter}
-            />
-            <div className="abs center fade" style={{ zIndex: 5, left: 0, right: 0, bottom: "calc(var(--bar) + 10px)" }}>
-                <button type="button" className="pill" onClick={enter}>
-                    {p.gate.button}
-                </button>
-            </div>
-        </div>
-    )
 
     // ---------- The panorama: 2 Invitation, 3 Celebrations, 4 Ceremony ----------
     const strip = (
@@ -613,7 +513,7 @@ export default function WeddingInvitation() {
         <div className="uw" style={{ width: "100%", height: "100dvh", ...vars }}>
             <style>{CSS}</style>
             <div
-                className={cx("deck", (phase === "closed" || phase === "intro") && "wait", phase === "opening" && "arrive")}
+                className={cx("deck", phase === "intro" && "wait", phase === "opening" && "arrive")}
                 ref={deck}
                 role="group"
                 aria-label={`${p.couple.names} wedding invitation`}
@@ -621,8 +521,7 @@ export default function WeddingInvitation() {
             >
                 {strip}
             </div>
-            {phase !== "in" && gate}
-            {phase === "intro" && <Opener onDone={introDone} />}
+            {phase !== "in" && <Opener onOpen={doorsOpen} onDone={walkedIn} />}
             {phase === "in" && (
                 <div className="bar">
                     <button type="button" className="hint" onClick={() => (last ? glideTo(stopsX()[0] ?? 0, 420) : go(1))}>

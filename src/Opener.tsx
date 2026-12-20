@@ -3,18 +3,32 @@ import { content } from "./content"
 
 /**
  * Opener: one 21:9 painting (never split) seen through a virtual camera.
- * The guest travels through three stops (palace, the couple, the gateway), then the camera
- * zooms into the painted door until it sits exactly where the gate scene's door is,
- * and the opener cross-fades into that scene. Everything is driven by one virtual position.
+ * The guest travels through three stops (palace, the couple, the gateway), the camera centres on
+ * the painted door, its two leaves swing open in place, and the camera walks through the doorway
+ * into the invitation room (the deck behind, seen through a hole cut in the painting).
+ * The pan and the door zoom follow one virtual scroll position; the opening is a timed shot.
  */
 
 const SRC = `${import.meta.env.BASE_URL}art/opener.png`
 const AR = 1493 / 640
-// The painted door, in % of the opener (measured on the painting).
-const DOOR = { x0: 76.6, x1: 84.4, y0: 45, y1: 74.7 }
+const ART = `${import.meta.env.BASE_URL}art/`
+// The painted door, traced by hand on the 1493 x 640 painting (tools/prepare_art.py, same points).
+const PX = { x0: 1146, x1: 1256, y0: 287, y1: 479, seam: 1200 }
+const POLY: [number, number][] = [[1146, 479], [1146, 345], [1148, 330], [1150, 319], [1158, 308], [1172, 299], [1186, 292],
+    [1200, 287], [1214, 292], [1228, 299], [1242, 308], [1250, 319], [1253, 330], [1256, 345], [1256, 479]]
+const pctX = (x: number) => (x / 1493) * 100
+const pctY = (y: number) => (y / 640) * 100
+const DOOR = { x0: pctX(PX.x0), x1: pctX(PX.x1), y0: pctY(PX.y0), y1: pctY(PX.y1) }
 const DOOR_C = { x: (DOOR.x0 + DOOR.x1) / 2, y: (DOOR.y0 + DOOR.y1) / 2 }
-// The gate scene's doorway, as fractions of the gate height (.gate / .doorway in WeddingInvitation).
-const GATE = { doorH: 0.5491, doorBottom: 0.0421, bottom: 0.09 }
+// The lantern and garland strings in front of the door (they stay while the leaves swing).
+const FRONT = { x: 1181, y: 279, w: 72, h: 67 }
+// The doorway outline in % of the door box, for the glow behind the leaves.
+const CLIP = `polygon(${POLY.map(([x, y]) => `${((x - PX.x0) / (PX.x1 - PX.x0)) * 100}% ${((y - PX.y0) / (PX.y1 - PX.y0)) * 100}%`).join(",")})`
+// End of the door zoom: the door this tall on screen, centred.
+const DOOR_ON_SCREEN = 0.42
+// The opening shot, ms: the leaves swing, then the camera walks through the doorway.
+const SWING = 1600
+const WALK = 2500
 
 type Cam = { cx: number; cy: number; z: number }
 // Stops in % of the image. Portrait: a real camera move. Landscape: the image is barely wider than the screen.
@@ -43,12 +57,18 @@ const lerpCam = (a: Cam, b: Cam, v: number): Cam => ({
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
-.op{position:absolute;inset:0;z-index:30;overflow:hidden;background:var(--ivory);touch-action:none;user-select:none;-webkit-user-select:none}
+.op{position:absolute;inset:0;z-index:30;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .op img{display:block;-webkit-user-drag:none}
 .op-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(28px) saturate(1.1);transform:scale(1.25)}
 .op-cam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.op-back{position:absolute;inset:0;overflow:hidden;background:var(--ivory)}
 .op-cam>img{width:100%;height:100%}
-.op-door{position:absolute;border:0;padding:0;background:none;cursor:pointer;border-radius:46% 46% 4px 4px/30% 30% 4px 4px}
+.op-cam.top{pointer-events:none}
+.op-leaves{position:absolute;perspective:900px;perspective-origin:50% 55%}
+.op-leaves img{position:absolute;top:0;height:100%;backface-visibility:visible}
+.op-glow{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 70% 60% at 50% 62%,#FFF4D6,#F6CF86 55%,#E9A955)}
+.op-front{position:absolute}
+.op-door{position:absolute;pointer-events:auto;border:0;padding:0;background:none;cursor:pointer;border-radius:46% 46% 4px 4px/30% 30% 4px 4px}
 .op-door i{position:absolute;left:50%;top:55%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 70%,transparent);animation:op-ring 1.8s ease-out infinite}
 @keyframes op-ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.35);opacity:0}}
 .op-caps{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);display:grid;justify-items:center;pointer-events:none}
@@ -65,9 +85,14 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.op-door i{animation:none;opacity:.8}}
 `
 
-export default function Opener({ onDone }: { onDone: () => void }) {
+export default function Opener({ onOpen, onDone }: { onOpen: () => void; onDone: () => void }) {
     const root = useRef<HTMLDivElement>(null)
     const cam = useRef<HTMLDivElement>(null)
+    const top = useRef<HTMLDivElement>(null)
+    const back = useRef<HTMLDivElement>(null)
+    const leafL = useRef<HTMLImageElement>(null)
+    const leafR = useRef<HTMLImageElement>(null)
+    const glow = useRef<HTMLDivElement>(null)
     const door = useRef<HTMLButtonElement>(null)
     const caps = useRef<(HTMLDivElement | null)[]>([])
     const dots = useRef<(HTMLButtonElement | null)[]>([])
@@ -79,24 +104,33 @@ export default function Opener({ onDone }: { onDone: () => void }) {
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         let vw = el.clientWidth,
             vh = el.clientHeight
-        const lens = () => ({ pan: 2.6 * vh, door: 1.3 * vh })
+        const lens = () => ({ pan: 2.6 * vh, door: 0.9 * vh })
         let pos = 0 // virtual scroll position, px
         let tween: { from: number; to: number; t0: number; ms: number; fn: (v: number) => void | number } | null = null
         let touching = false
         let lastInput = performance.now()
         let snapTimer = 0
         let drift = 0
+        let opened = 0 // when the doors started to open (0: still closed)
         let done = false
         const born = performance.now()
         const total = () => lens().pan + lens().door
 
         // Debug hook for the screenshot tests (?test): freeze the camera at a position.
-        const frozen = { on: false }
+        const frozen: { on: boolean; o: number | null } = { on: false, o: null }
         if (location.search.includes("test"))
             (window as any).__opener = {
                 at: (t: number, q = 0) => {
                     frozen.on = true
                     pos = q > 0 ? lens().pan + q * lens().door : t * lens().pan
+                },
+                get: () => ({ pos, total: total(), opened, vw, vh }),
+                // ms into the opening shot (doors swing, then the walk through)
+                open: (ms: number) => {
+                    frozen.on = true
+                    pos = total()
+                    if (!opened) open()
+                    frozen.o = ms
                 },
             }
 
@@ -115,11 +149,13 @@ export default function Opener({ onDone }: { onDone: () => void }) {
                 const v = clamp((u - 0.06) / 0.88)
                 c = lerpCam(S[seg], S[seg + 1], calm ? Math.round(v) : ease(v))
             } else {
-                // end camera: the painted door lands exactly on the gate scene's door
-                const gh = (vw / vh >= 0.75 ? 0.76 : 0.72) * vh
-                const z = (GATE.doorH * gh) / (((DOOR.y1 - DOOR.y0) / 100) * vh)
-                const Y = vh * (1 - GATE.bottom) - gh * (GATE.doorBottom + GATE.doorH / 2)
-                const end = { cx: DOOR_C.x, cy: ((vh / 2 - Y) / (vh * z)) * 100 + DOOR_C.y, z }
+                // end camera: the door centred on screen
+                // (zoomed in enough that the painting still covers the screen with the door centred)
+                const sw = vh * AR,
+                    side = Math.min(DOOR_C.x, 100 - DOOR_C.x) / 100,
+                    up = Math.min(DOOR_C.y, 100 - DOOR_C.y) / 100
+                const z = Math.max(DOOR_ON_SCREEN / ((DOOR.y1 - DOOR.y0) / 100), vw / (2 * side * sw), 1 / (2 * up))
+                const end = { cx: DOOR_C.x, cy: DOOR_C.y, z }
                 const v = ease(q)
                 c = lerpCam(S[2], end, v)
                 w = 1 - v // let go of the edge clamp while zooming in, so the door can centre exactly
@@ -127,7 +163,7 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             return { c, w, t, q }
         }
 
-        const place = (c: Cam, w: number) => {
+        const place = (c: Cam, w: number, push = 1) => {
             const sw = vh * AR,
                 sh = vh,
                 z = c.z
@@ -135,10 +171,33 @@ export default function Opener({ onDone }: { onDone: () => void }) {
                 ry = vh / 2 - (c.cy / 100) * sh * z
             const kx = sw * z >= vw ? clamp(rx, vw - sw * z, 0) : (vw - sw * z) / 2
             const ky = sh * z >= vh ? clamp(ry, vh - sh * z, 0) : ((vh - sh * z) / 2) * 0.75
-            const box = cam.current!
-            box.style.width = `${sw}px`
-            box.style.height = `${sh}px`
-            box.style.transform = `translate(${lerp(rx, kx, w)}px,${lerp(ry, ky, w)}px) scale(${z})`
+            let x = lerp(rx, kx, w),
+                y = lerp(ry, ky, w),
+                k = z
+            if (push !== 1) {
+                // walk through: scale about the door's centre on screen
+                const px = x + (DOOR_C.x / 100) * sw * z,
+                    py = y + (DOOR_C.y / 100) * sh * z
+                x = px + (x - px) * push
+                y = py + (y - py) * push
+                k = z * push
+            }
+            const tf = `translate(${x}px,${y}px) scale(${k})`
+            for (const box of [cam.current!, top.current!]) {
+                box.style.width = `${sw}px`
+                box.style.height = `${sh}px`
+                box.style.transform = tf
+            }
+            // once the doors open, cut the doorway out of the painting so the room behind shows through
+            back.current!.style.clipPath = opened
+                ? `path(evenodd,"M0 0H${vw}V${vh}H0Z M${POLY.map(([px, py]) => `${x + (px / 1493) * sw * k} ${y + (py / 640) * sh * k}`).join(" L")}Z")`
+                : ""
+        }
+
+        const open = () => {
+            opened = performance.now()
+            tween = null
+            onOpen()
         }
 
         let raf = 0
@@ -150,25 +209,40 @@ export default function Opener({ onDone }: { onDone: () => void }) {
                 if (v >= 1) tween = null
             }
             pos = clamp(pos, 0, total())
+            if (pos >= total() - 0.5 && !opened) open()
             const { c, w, t, q } = camera()
+            // the opening shot, timed from the moment the doors start to move
+            const o = opened ? frozen.o ?? now - opened : 0
+            const swing = calm ? 0 : ease(clamp(o / SWING))
+            const walk = clamp((o - SWING) / WALK)
+            if (leafL.current && leafR.current) {
+                leafL.current.style.transform = `rotateY(${84 * swing}deg)`
+                leafR.current.style.transform = `rotateY(${-84 * swing}deg)`
+                leafL.current.style.filter = leafR.current.style.filter = `brightness(${1 - 0.3 * swing})`
+            }
+            if (glow.current) glow.current.style.opacity = String(opened && !calm ? Math.min(clamp(o / 400), 1 - clamp((o - 900) / 1700)) : 0)
             // very slow breathing zoom while resting on a stop
             const atStop = q === 0 && [0, 0.5, 1].some((s) => Math.abs(t - s) < 0.015)
             const wantDrift = !calm && atStop && !touching && !tween && now - lastInput > 600 ? 1 : 0
             drift += (wantDrift - drift) * 0.03
             c.z *= 1 + 0.015 * Math.sin((now / 9000) * Math.PI * 2) * drift
-            place(c, w)
+            // push: enough to carry the door past the screen edges
+            const far = 3.2 / DOOR_ON_SCREEN
+            place(c, w, calm ? 1 : Math.exp(Math.log(far) * ease(walk)))
             // captions: one per stop, cross-fading with distance
-            const op = [0, 0.5, 1].map((s, k) => clamp(1 - Math.abs(t - s) * 4) * (k === 2 ? clamp(1 - q * 3.5) : 1))
+            const op = [0, 0.5, 1].map((s, k) => clamp(1 - Math.abs(t - s) * 4) * (k === 2 ? 1 - clamp(o / 600) : 1))
             op.forEach((o, k) => caps.current[k] && (caps.current[k]!.style.opacity = String(o)))
             if (door.current) {
-                door.current.style.opacity = String(op[2])
-                door.current.style.pointerEvents = op[2] > 0.5 ? "auto" : "none"
+                const ring = opened ? 0 : clamp(1 - Math.abs(t - 1) * 4) * clamp(1 - q * 3)
+                door.current.style.opacity = String(ring)
+                door.current.style.pointerEvents = !opened && t > 0.8 ? "auto" : "none"
             }
             const near = Math.round(t * 2)
             dots.current.forEach((d, k) => d?.setAttribute("aria-current", String(k === near && q === 0)))
             if (hint.current) hint.current.style.opacity = t < 0.08 && now - born < 5000 ? "1" : "0"
-            el.style.opacity = String(1 - clamp((q - 0.72) / 0.28))
-            if (q >= 1 && !done && !frozen.on) {
+            // fade only in the last 30% of the walk (reduced motion: a plain cross-fade)
+            el.style.opacity = String(calm ? 1 - clamp(o / 700) : 1 - clamp((walk - 0.7) / 0.3))
+            if (opened && o >= (calm ? 700 : SWING + WALK) && !done && !frozen.on) {
                 done = true
                 onDone()
             }
@@ -184,12 +258,12 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             tween = { from: pos, to, t0: performance.now(), ms, fn }
         }
         const toStop = (k: number) => go(k * 0.5 * lens().pan, 900)
-        const toEnd = () => go(total(), 1700)
+        const toEnd = () => go(total(), 1400)
         api.current = { toStop, toEnd }
 
         // After input stops: settle on a nearby stop, and never leave the door half-zoomed.
         const settle = () => {
-            if (touching || frozen.on) return
+            if (touching || frozen.on || opened) return
             const { pan } = lens()
             const t = clamp(pos / pan),
                 q = clamp((pos - pan) / lens().door)
@@ -198,7 +272,7 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             if (calm || Math.abs(t - k / 2) < 0.12) go((k / 2) * pan, 450, easeOut)
         }
         const moved = (d: number) => {
-            if (frozen.on) return
+            if (frozen.on || opened) return
             tween = null
             pos = clamp(pos + d, 0, total())
             lastInput = performance.now()
@@ -277,15 +351,34 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             el.removeEventListener("touchcancel", onEnd)
             window.removeEventListener("keydown", onKey)
         }
-    }, [onDone])
+    }, [onOpen, onDone])
 
     const t = content.opener
     return (
         <div className="op" ref={root} role="group" aria-label={`${content.couple.names}: ${t.invited}`}>
             <style>{CSS}</style>
-            <img className="op-fill" src={SRC} alt="" />
-            <div className="op-cam" ref={cam}>
-                <img src={SRC} alt="" draggable={false} />
+            <div className="op-back" ref={back}>
+                <img className="op-fill" src={SRC} alt="" />
+                <div className="op-cam" ref={cam}>
+                    <img src={SRC} alt="" draggable={false} />
+                </div>
+            </div>
+            {/* the same camera, not cut by the doorway: glow, the two leaves, the lantern in front, the ring */}
+            <div className="op-cam top" ref={top}>
+                <div
+                    className="op-leaves"
+                    style={{ left: `${DOOR.x0}%`, top: `${DOOR.y0}%`, width: `${DOOR.x1 - DOOR.x0}%`, height: `${DOOR.y1 - DOOR.y0}%` }}
+                >
+                    <div className="op-glow" ref={glow} style={{ clipPath: CLIP }} />
+                    <img ref={leafL} src={`${ART}leaf-left.png`} alt="" style={{ left: 0, width: `${((PX.seam - PX.x0) / (PX.x1 - PX.x0)) * 100}%`, transformOrigin: "0 50%" }} />
+                    <img ref={leafR} src={`${ART}leaf-right.png`} alt="" style={{ right: 0, width: `${((PX.x1 - PX.seam) / (PX.x1 - PX.x0)) * 100}%`, transformOrigin: "100% 50%" }} />
+                </div>
+                <img
+                    className="op-front"
+                    src={`${ART}door-front.png`}
+                    alt=""
+                    style={{ left: `${pctX(FRONT.x)}%`, top: `${pctY(FRONT.y)}%`, width: `${pctX(FRONT.w)}%`, height: `${pctY(FRONT.h)}%` }}
+                />
                 <button
                     ref={door}
                     type="button"

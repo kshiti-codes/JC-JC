@@ -24,11 +24,6 @@ export const content = {
         gateway: "Step through the gateway",
         hint: "Swipe to travel",
     },
-    gate: {
-        welcome: "स्वागतम्",
-        tagline: "A celebration of love",
-        button: "Open invitation",
-    },
     invite: {
         invocation: "॥ शुभ विवाह ॥",
         host: "with their families, request the pleasure of your company at the wedding of",
