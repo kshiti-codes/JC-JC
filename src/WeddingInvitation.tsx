@@ -86,11 +86,9 @@ const CSS = `
 .uw .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:99px;border:1px solid var(--gold);background:var(--teal);color:var(--ivory);text-decoration:none;font-size:15px;white-space:nowrap;transition:transform .2s ease,background .2s ease}
 .uw .pill:active{transform:scale(.97)}
 .uw .pill.ghost{background:var(--ivory);color:var(--teal)}
-.uw .deck.wait{transform:scale(1.3)}
-.uw .deck.arrive{animation:uw-arrive 3.2s cubic-bezier(.5,.05,.25,1) .9s both}
 .uw .veil::before{transition:opacity 1.2s ease}
-.uw .wait .veil::before,.uw .arrive .veil::before{opacity:0}
-@keyframes uw-arrive{from{transform:scale(1.3)}to{transform:none}}
+/* while the guest walks in through the door the room is seen bare; its text veils settle after */
+.uw .intro .veil::before{opacity:0}
 
 /* Celebrations: one whole arch painting per function. --ah is its height, so it fits both the screen height (under the title) and width. */
 .uw .hall{--ah:min(100cqh - var(--head) + 12px,100cqw*1344/756);--step:calc(var(--ah)*756/1344);width:calc(100cqw + (var(--n) - 1)*var(--step))}
@@ -153,9 +151,8 @@ export default function WeddingInvitation() {
     const activeRef = useRef(0)
     const [active, setActive] = useState(0)
     const [last, setLast] = useState(false)
-    // intro: the opener painting; opening: its door swings and the camera walks in; in: the invitation
-    const [phase, setPhase] = useState<"intro" | "opening" | "in">("intro")
-    const doorsOpen = useCallback(() => setPhase("opening"), [])
+    // intro: the opener (pan, door, walk-through, all scrubbed by the guest); in: the invitation
+    const [phase, setPhase] = useState<"intro" | "in">("intro")
     const walkedIn = useCallback(() => setPhase("in"), [])
     const n = p.events.length
     const pairs = Math.ceil(n / 2)
@@ -174,13 +171,6 @@ export default function WeddingInvitation() {
         const room = el?.querySelector<HTMLElement>(".room")
         if (el && room) el.scrollLeft = (room.offsetWidth - el.clientWidth) / 2 // offsets ignore the zoom transform
     }, [])
-
-    // Never leave a guest stuck at the door if the animation event is missed.
-    useEffect(() => {
-        if (phase !== "opening") return
-        const t = setTimeout(() => setPhase("in"), 6000)
-        return () => clearTimeout(t)
-    }, [phase])
 
     // Smooth sideways glide: eases the deck's scroll position towards a target.
     const glide = useRef<{ to: number | null; raf: number }>({ to: null, raf: 0 })
@@ -513,7 +503,7 @@ export default function WeddingInvitation() {
         <div className="uw" style={{ width: "100%", height: "100dvh", ...vars }}>
             <style>{CSS}</style>
             <div
-                className={cx("deck", phase === "intro" && "wait", phase === "opening" && "arrive")}
+                className={cx("deck", phase === "intro" && "intro")}
                 ref={deck}
                 role="group"
                 aria-label={`${p.couple.names} wedding invitation`}
@@ -521,7 +511,7 @@ export default function WeddingInvitation() {
             >
                 {strip}
             </div>
-            {phase !== "in" && <Opener onOpen={doorsOpen} onDone={walkedIn} />}
+            {phase !== "in" && <Opener onDone={walkedIn} />}
             {phase === "in" && (
                 <div className="bar">
                     <button type="button" className="hint" onClick={() => (last ? glideTo(stopsX()[0] ?? 0, 420) : go(1))}>
