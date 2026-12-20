@@ -3,7 +3,8 @@ import { content } from "./content"
 
 /**
  * Opener: one 21:9 painting (never split) seen through a virtual camera, as one continuous shot.
- * Everything is a function of ONE progress value p in [0, pan + door]: the pan across the three stops,
+ * Everything is a function of ONE progress value p in [0, pan + door]: the pan along the full-height painting
+ * (the invitation written in its sky, like the reference cover), until the door is in the middle,
  * the zoom into the painted door, its two leaves swinging open, the glow behind them, the room
  * appearing through the doorway, and the cover fading out. Scrolling back reverses every step.
  * Input only moves a target; the shown value eases towards it every frame (same follower as the
@@ -40,19 +41,6 @@ const DOOR_ON_SCREEN = 0.42 // door height / screen height at the end of the zoo
 const TAU = { drag: 130, finger: 60, jump: 320 }
 
 type Cam = { cx: number; cy: number; z: number }
-// Stops in % of the image. Portrait: a real camera move. Landscape: the image is barely wider than the screen.
-const STOPS = (portrait: boolean): Cam[] =>
-    portrait
-        ? [
-              { cx: 30, cy: 48, z: 0.62 }, // A: palace and river
-              { cx: 64, cy: 62, z: 0.9 }, // B: the couple, statue behind
-              { cx: DOOR_C.x, cy: DOOR_C.y, z: 1 }, // C: the gateway
-          ]
-        : [
-              { cx: 30, cy: 50, z: 1 },
-              { cx: 66, cy: 66, z: 1.12 },
-              { cx: DOOR_C.x, cy: DOOR_C.y, z: 1 },
-          ]
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const ease = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2)
@@ -78,17 +66,10 @@ const CSS = `
 .op-door{position:absolute;border:0;padding:0;background:none;cursor:pointer;border-radius:46% 46% 4px 4px/30% 30% 4px 4px}
 .op-door i{position:absolute;left:50%;top:55%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 70%,transparent);animation:op-ring 1.8s ease-out infinite}
 @keyframes op-ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.35);opacity:0}}
-.op-caps{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);display:grid;justify-items:center;pointer-events:none}
-.op-cap{grid-area:1/1;text-align:center;padding:6px 26px 12px;position:relative;isolation:isolate;opacity:0}
-.op-cap::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:40px;background:var(--ivory);opacity:.72;filter:blur(14px)}
-.op-script{font-family:"Great Vibes",cursive;color:var(--teal);font-size:clamp(46px,12vw,76px);line-height:1.05}
-.op-names{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--ink);font-size:clamp(20px,5.4vw,30px)}
-.op-line{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;color:var(--teal);font-size:clamp(26px,7vw,40px)}
+.op-sky{position:absolute;translate:-50% -50%;text-align:center;white-space:nowrap;pointer-events:none;color:#6b4426;text-shadow:0 0 12px rgba(255,248,232,.9),0 0 3px rgba(255,248,232,.9)}
+.op-script{font-family:"Great Vibes",cursive;font-size:max(30px,calc(var(--u)*7.2));line-height:1.05}
+.op-names{font-family:"Great Vibes",cursive;font-size:max(20px,calc(var(--u)*4.2));color:#7a4a2a}
 .op-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 56px);translate:-50% 0;padding:8px 16px;border-radius:99px;background:color-mix(in srgb,var(--ivory) 88%,transparent);color:var(--ink);font-size:15px;transition:opacity .6s ease;pointer-events:none}
-.op-dots{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);translate:-50% 0;display:flex;gap:4px}
-.op-dots button{width:28px;height:28px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
-.op-dots button::after{content:"";width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--gold) 40%,transparent);transition:transform .3s,background .3s}
-.op-dots button[aria-current="true"]::after{background:var(--gold);transform:scale(1.35)}
 @media (prefers-reduced-motion:reduce){.op-door i{animation:none;opacity:.8}}
 `
 
@@ -101,17 +82,20 @@ export default function Opener({ onDone }: { onDone: () => void }) {
     const leafR = useRef<HTMLImageElement>(null)
     const glow = useRef<HTMLImageElement>(null)
     const door = useRef<HTMLButtonElement>(null)
-    const caps = useRef<(HTMLDivElement | null)[]>([])
-    const dots = useRef<(HTMLButtonElement | null)[]>([])
+    const sky = useRef<HTMLDivElement>(null)
     const hint = useRef<HTMLDivElement>(null)
-    const api = useRef<{ toStop: (k: number) => void; toEnd: () => void }>()
+    const api = useRef<{ toEnd: () => void }>()
 
     useEffect(() => {
         const el = root.current!
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
         let vw = el.clientWidth,
             vh = el.clientHeight
-        const pan = () => 2.6 * vh
+        // The painting fills the screen height (or its width on very wide screens) and pans 1:1,
+        // ending with the painted door in the middle of the screen.
+        const z0 = () => Math.max(1, vw / (vh * AR))
+        const W = () => vh * AR * z0()
+        const pan = () => Math.max(0, Math.min(W() - vw, (DOOR_C.x / 100) * W() - vw / 2))
         const doorLen = () => 0.9 * vh
         const total = () => pan() + doorLen()
 
@@ -120,9 +104,7 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             cur = 0,
             tau = TAU.drag
         let finger = false
-        let lastInput = performance.now()
         let snapTimer = 0
-        let drift = 0
         let done = false
         let fading = false
         const born = performance.now()
@@ -156,29 +138,15 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             const sw = vh * AR,
                 side = Math.min(DOOR_C.x, 100 - DOOR_C.x) / 100,
                 up = Math.min(DOOR_C.y, 100 - DOOR_C.y) / 100
-            const z = Math.max(DOOR_ON_SCREEN / ((DOOR.y1 - DOOR.y0) / 100), vw / (2 * side * sw), 1 / (2 * up))
+            const z = Math.max(z0(), DOOR_ON_SCREEN / ((DOOR.y1 - DOOR.y0) / 100), vw / (2 * side * sw), 1 / (2 * up))
             return { cx: DOOR_C.x, cy: DOOR_C.y, z }
         }
         const render = (p: number, now: number) => {
-            const S = STOPS(vw < vh)
-            const t = clamp(p / pan()),
-                q = clamp((p - pan()) / doorLen())
-            let c: Cam
-            if (q <= 0) {
-                const seg = Math.min(1, Math.floor(t * 2)),
-                    u = t * 2 - seg
-                const v = clamp((u - 0.06) / 0.88) // a short hold at each stop
-                c = lerpCam(S[seg], S[seg + 1], ease(v))
-            } else {
-                const v = ease(part(q, ZOOM))
-                // the end framing already has the door centred inside the edges, so the clamp stays on
-                c = lerpCam(S[2], endCam(), v)
-            }
-            // slow breathing zoom while resting on a stop
-            const atStop = q === 0 && [0, 0.5, 1].some((s) => Math.abs(t - s) < 0.015)
-            const still = Math.abs(target - cur) < 0.5 && !finger && now - lastInput > 600
-            drift += ((!calm && atStop && still ? 1 : 0) - drift) * 0.03
-            c.z *= 1 + 0.015 * Math.sin((now / 9000) * Math.PI * 2) * drift
+            const P = pan(),
+                q = P + doorLen() > 0 ? clamp((p - P) / doorLen()) : 0
+            const panCam = (x: number): Cam => ({ cx: ((x + vw / 2) / W()) * 100, cy: 50, z: z0() })
+            // pan: straight along the painting; door: from the end of the pan into the door
+            const c = q <= 0 ? panCam(p) : lerpCam(panCam(P), endCam(), ease(part(q, ZOOM)))
 
             // camera placement: translate(tx,ty) scale(z), clamped so no edge shows, then the walk-through push
             const sw = vh * AR,
@@ -203,6 +171,9 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             box.style.width = `${sw}px`
             box.style.height = `${sh}px`
             box.style.transform = `translate(${x}px,${y}px) scale(${k})`
+            box.style.setProperty("--u", `${vh / 100}px`)
+            // the invitation is written in the sky, in the first view of the painting
+            sky.current!.style.left = `${Math.min(45, (vw / 2 / W()) * 100)}%`
 
             // the door: leaves swing, the glow covers the doorway, then clears to show the room behind
             const swing = ease(part(q, SWING))
@@ -215,15 +186,11 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             fill.current!.style.opacity = String(1 - part(q, [0.4, 0.55])) // the painting covers the screen by then
             if (!fading) el.style.opacity = String(1 - part(q, FADE))
 
-            // HUD
-            const op = [0, 0.5, 1].map((s, i) => clamp(1 - Math.abs(t - s) * 4) * (i === 2 ? 1 - part(q, [0, 0.25]) : 1))
-            op.forEach((o, i) => caps.current[i] && (caps.current[i]!.style.opacity = String(o)))
-            const ring = clamp(1 - Math.abs(t - 1) * 4) * (1 - part(q, [0, 0.15]))
+            // the ring on the door, and the hint at the start
+            const ring = 1 - part(q, [0, 0.15])
             door.current!.style.opacity = String(ring)
-            door.current!.style.pointerEvents = t > 0.8 && q < 0.15 ? "auto" : "none"
-            const near = Math.round(t * 2)
-            dots.current.forEach((d, i) => d?.setAttribute("aria-current", String(i === near && q === 0)))
-            hint.current!.style.opacity = t < 0.08 && now - born < 5000 ? "1" : "0"
+            door.current!.style.pointerEvents = q < 0.15 ? "auto" : "none"
+            hint.current!.style.opacity = p < 40 && now - born < 5000 ? "1" : "0"
         }
 
         // ---------- frame loop: the damped follower ----------
@@ -258,22 +225,17 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             }, 600)
         }
 
-        const toStop = (k: number) => setTarget(k * 0.5 * pan(), TAU.jump)
         const toEnd = () => (calm ? crossfade() : setTarget(total(), TAU.jump))
-        api.current = { toStop, toEnd }
+        api.current = { toEnd }
 
-        // After 120 ms without input: settle on a stop, and inside the door phase only ever go forward.
+        // After 120 ms without input, inside the door phase: only ever go forward past 20%, else back to its start.
         const settle = () => {
             if (finger || test.frozen) return
             const P = pan(),
                 q = (target - P) / doorLen()
-            if (q > 0) return q > 0.2 ? toEnd() : setTarget(P, TAU.jump)
-            const t = clamp(target / P),
-                k = Math.round(t * 2)
-            if (Math.abs(t - k / 2) < 0.12) setTarget((k / 2) * P, TAU.jump)
+            if (q > 0 && q < 1) q > 0.2 ? toEnd() : setTarget(P, TAU.jump)
         }
         const idle = () => {
-            lastInput = performance.now()
             clearTimeout(snapTimer)
             snapTimer = window.setTimeout(settle, 120)
         }
@@ -329,16 +291,12 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             nudge(throwBy, TAU.drag)
         }
         const onKey = (e: KeyboardEvent) => {
-            const P = pan(),
-                k = Math.round(clamp(target / P) * 2)
-            if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) {
-                e.preventDefault()
-                if (target >= P - 1) toEnd()
-                else toStop(Math.min(2, k + (target >= (k / 2) * P - 2 ? 1 : 0)))
-            } else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) {
-                e.preventDefault()
-                toStop(Math.max(0, k - (target <= (k / 2) * P + 2 ? 1 : 0)))
-            }
+            const fwd = ["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)
+            if (!fwd && !["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) return
+            e.preventDefault()
+            if (fwd && target >= pan() - 1) return toEnd()
+            const step = (e.key.startsWith("Page") || e.key === " " ? 0.8 : 0.25) * vw
+            nudge(fwd ? step : -step, TAU.jump)
         }
         // Keep the same place in the story when the screen turns or resizes.
         const ro = new ResizeObserver(() => {
@@ -382,6 +340,10 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             <img className="op-fill" ref={fill} src={SRC} alt="" />
             <div className="op-cam" ref={cam}>
                 <img className="base" ref={base} src={SRC} alt="" draggable={false} />
+                <div className="op-sky" ref={sky} style={{ top: "13%" }}>
+                    <div className="op-script">{t.invited}</div>
+                    <div className="op-names">{content.couple.names}</div>
+                </div>
                 {/* the painted door's own leaves, locked to it, with the glow behind them */}
                 <div className="op-leaves" style={box(PX.x0, PX.y0, PX.x1, PX.y1)}>
                     <img className="glow" ref={glow} src={`${ART}door-glow.png`} alt="" />
@@ -410,31 +372,8 @@ export default function Opener({ onDone }: { onDone: () => void }) {
                     <i />
                 </button>
             </div>
-            <div className="op-caps" aria-live="polite">
-                <div className="op-cap" ref={(e) => (caps.current[0] = e)}>
-                    <div className="op-script">{t.invited}</div>
-                    <div className="op-names">{content.couple.names}</div>
-                </div>
-                <div className="op-cap" ref={(e) => (caps.current[1] = e)}>
-                    <div className="op-line">{t.walk}</div>
-                </div>
-                <div className="op-cap" ref={(e) => (caps.current[2] = e)}>
-                    <div className="op-line">{t.gateway}</div>
-                </div>
-            </div>
             <div className="op-hint" ref={hint}>
                 {t.hint}
-            </div>
-            <div className="op-dots">
-                {[0, 1, 2].map((k) => (
-                    <button
-                        key={k}
-                        type="button"
-                        aria-label={`Stop ${k + 1}`}
-                        ref={(e) => (dots.current[k] = e)}
-                        onClick={() => api.current?.toStop(k)}
-                    />
-                ))}
             </div>
         </div>
     )

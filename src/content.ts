@@ -20,7 +20,6 @@ export const content = {
     // Opener captions, one per camera stop.
     opener: {
         invited: "You’re invited",
-        walk: "Walking together",
         gateway: "Step through the gateway",
         hint: "Swipe to travel",
     },
