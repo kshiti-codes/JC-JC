@@ -9,6 +9,7 @@ import {
     type ReactNode,
 } from "react"
 import { content, type Picture } from "./content"
+import Opener from "./Opener"
 
 /**
  * Wedding invitation, ported from the Framer code component "WeddingInvitation".
@@ -174,13 +175,20 @@ export default function WeddingInvitation() {
     const activeRef = useRef(0)
     const [active, setActive] = useState(0)
     const [last, setLast] = useState(false)
-    const [phase, setPhase] = useState<"closed" | "opening" | "in">("closed")
+    const [phase, setPhase] = useState<"intro" | "closed" | "opening" | "in">("intro")
+    const introEnd = useRef(0)
+    const introDone = useCallback(() => {
+        introEnd.current = performance.now()
+        setPhase("closed")
+    }, [])
     const n = p.events.length
     const pairs = Math.ceil(n / 2)
     const stops = n + 2 // invitation, every function, ceremony
 
     const enter = useCallback(() => {
         const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        // the opener's last swipe can still be moving: don't let it open the doors by itself
+        if (performance.now() - introEnd.current < 900) return
         setPhase((v) => (v === "closed" ? (calm ? "in" : "opening") : v))
     }, [])
     const stopsX = useCallback(() => {
@@ -605,7 +613,7 @@ export default function WeddingInvitation() {
         <div className="uw" style={{ width: "100%", height: "100dvh", ...vars }}>
             <style>{CSS}</style>
             <div
-                className={cx("deck", phase === "closed" && "wait", phase === "opening" && "arrive")}
+                className={cx("deck", (phase === "closed" || phase === "intro") && "wait", phase === "opening" && "arrive")}
                 ref={deck}
                 role="group"
                 aria-label={`${p.couple.names} wedding invitation`}
@@ -614,6 +622,7 @@ export default function WeddingInvitation() {
                 {strip}
             </div>
             {phase !== "in" && gate}
+            {phase === "intro" && <Opener onDone={introDone} />}
             {phase === "in" && (
                 <div className="bar">
                     <button type="button" className="hint" onClick={() => (last ? glideTo(stopsX()[0] ?? 0, 420) : go(1))}>

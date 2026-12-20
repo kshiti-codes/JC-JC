@@ -125,7 +125,8 @@ for key, h in {
 import shutil
 shutil.copyfile(g("421f5009f2a8678c.jpeg"), OUT / "room.jpg")    # palace room behind the invitation
 shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
-print("room.jpg, arcade.jpg copied")
+shutil.copyfile(SRC / "1723238A-8F9D-4EF5-8D9E-ACE0B996E719.png", OUT / "opener.png")  # 21:9 opener, never split
+print("room.jpg, arcade.jpg, opener.png copied")
 
 # ---------- Lake backdrop: river, bridge and town, without the painted gate ----------
 # Left part of the panorama plus its mirror image, so it repeats sideways with no seam.

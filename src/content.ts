@@ -17,6 +17,13 @@ export const content = {
         bride: "Jaishree Chandnani",
         brideParents: "Rajkumar Chandnani & Deepaben Chandnani",
     },
+    // Opener captions, one per camera stop.
+    opener: {
+        invited: "You’re invited",
+        walk: "Walking together",
+        gateway: "Step through the gateway",
+        hint: "Swipe to travel",
+    },
     gate: {
         welcome: "स्वागतम्",
         tagline: "A celebration of love",
