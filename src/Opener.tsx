@@ -11,7 +11,7 @@ import { content } from "./content"
  * Celebrations glide), so wheel, touch and buttons all move with the same smoothness.
  */
 
-const SRC = `${import.meta.env.BASE_URL}art/opener.jpg`
+const SRC = `${import.meta.env.BASE_URL}art/opener.png`
 const ART = `${import.meta.env.BASE_URL}art/`
 const IW = 1493,
     IH = 640,

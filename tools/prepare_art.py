@@ -32,7 +32,16 @@ def trim(im: Image.Image, pad=2) -> Image.Image:
 # The door blends with the stone, so colour thresholds fail: the outline is a hand-picked polygon
 # (image px), checked by overlay. The page clips the same polygon (in %) out of the painting.
 from PIL import ImageDraw
-op = Image.open(SRC / "opener-groom.jpg").convert("RGB")
+def vivid(im, vib=0.9, con=1.12, warm=0.015):
+    """Livelier light: vibrance (most where colour is weakest), a little contrast, a touch of warm sun."""
+    a = np.asarray(im.convert("RGB")).astype(np.float32) / 255
+    sat = a.max(2, keepdims=True) - a.min(2, keepdims=True)
+    lum = (a * [0.299, 0.587, 0.114]).sum(2, keepdims=True)
+    a = lum + (a - lum) * (1 + vib * (1 - sat))
+    a = (0.5 + (a - 0.5) * con) * [1 + warm, 1 + warm * 0.4, 1 - warm]
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
+op = vivid(Image.open(SRC / "opener-groom.jpg"))
+op.save(OUT / "opener.png")  # graded, kept lossless
 POLY = [(1184, 470), (1184, 341), (1186, 321), (1188, 309), (1192, 301), (1198, 293), (1207, 285), (1219, 277), (1233, 269),
         (1240, 265), (1247, 269), (1261, 277), (1273, 285), (1282, 293), (1288, 301), (1292, 305), (1294, 309), (1296, 321),
         (1298, 341), (1298, 470)]
@@ -87,10 +96,9 @@ for name in FUNCTIONS:
 import shutil
 shutil.copyfile(SRC / "ghat-mandap.jpg", OUT / "room.jpg")           # riverside mandap: behind the door and the invitation
 shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
-shutil.copyfile(SRC / "opener-groom.jpg", OUT / "opener.jpg")  # 21:9 opener, never split
 shutil.copyfile(g("87032379069d1fbc.jpeg"), OUT / "ceremony.jpg")  # lakeside mandap: the last page (phones)
 shutil.copyfile(g("d0be1d41d95f1454.jpeg"), OUT / "ceremony-wide.jpg")  # the same, wide (desktop, landscape)
-print("room.jpg, arcade.jpg, opener.jpg, ceremony.jpg, ceremony-wide.jpg copied")
+print("room.jpg, arcade.jpg, ceremony.jpg, ceremony-wide.jpg copied")
 
 # ---------- Lake backdrop: river, bridge and town, without the painted gate ----------
 # Left part of the panorama plus its mirror image, so it repeats sideways with no seam.
