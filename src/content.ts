@@ -38,7 +38,7 @@ export const content = {
         { name: "મોસાળુ", date: "Sun, 14 February", time: "11:00 AM", venue: "", picture: "mosalu" },
         { name: "જવારા", date: "Sun, 14 February", time: "11:30 AM", venue: "", picture: "jawara" },
         { name: "ભોજન સમારંભ", date: "Sun, 14 February", time: "12:30 PM", venue: "" },
-        { name: "ગરબા નાઇટ", date: "Sun, 14 February", time: "8:30 PM", venue: "" },
+        { name: "ગરબા નાઇટ", date: "Sun, 14 February", time: "8:30 PM", venue: "", picture: "garba" },
         { name: "જાન પ્રસ્થાન", date: "Mon, 15 February", time: "1:00 PM", venue: "", picture: "jaan-prasthan" },
         { name: "હસ્ત મેળાપ", date: "Mon, 15 February", time: "4:00 PM", venue: "", picture: "hast-melap" },
         { name: "ભોજન સમારંભ", date: "Mon, 15 February", time: "7:00 PM", venue: "" },

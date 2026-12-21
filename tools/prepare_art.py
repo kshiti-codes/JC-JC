@@ -81,13 +81,18 @@ for key, h in {
 # Solid matte (no colour-to-alpha, so the figures stay fully opaque): everything clearly darker than the
 # paper, gaps closed, holes filled, specks dropped, edge softened by about a pixel. Pixels are untouched.
 from PIL import ImageFilter
-FUNCTIONS = ["haldi-couple", "ganesh-sthapna", "grah-shanti", "mosalu", "jawara", "jaan-prasthan", "hast-melap", "reception"]
-THRESH = {"reception": 150}  # its pink wash is darker than the others'
+FUNCTIONS = ["haldi-couple", "ganesh-sthapna", "grah-shanti", "mosalu", "jawara", "jaan-prasthan", "hast-melap", "reception", "garba"]
+THRESH = {"reception": 150, "garba": 120}  # their washes are darker than the others'
+# garba: its paper is sampled beside the dancers (the sky wash above is pinker), and only the dancers are kept
+PAPER = {"garba": (slice(1290, 1480), slice(65, 320))}
+KEEP_BELOW = {"garba": 1100}
 for name in FUNCTIONS:
     hc = Image.open(SRC / f"{name}.jpeg").convert("RGB")
     ha = np.asarray(hc).astype(int)
-    ink = np.abs(ha - np.median(ha[50:300, 50:300].reshape(-1, 3), 0)).sum(2) > THRESH.get(name, 100)
-    ink[-4:] = False  # a stray coloured line along the very bottom edge
+    paper = ha[PAPER.get(name, (slice(50, 300), slice(50, 300)))]
+    ink = np.abs(ha - np.median(paper.reshape(-1, 3), 0)).sum(2) > THRESH.get(name, 100)
+    ink[-12:] = False  # a stray coloured line along the very bottom edge
+    ink[: KEEP_BELOW.get(name, 0)] = False
     ink = ndimage.binary_opening(ndimage.binary_fill_holes(ndimage.binary_closing(ink, iterations=4)), iterations=3)
     lab, k = ndimage.label(ink)
     ink = np.isin(lab, [i + 1 for i, sz in enumerate(ndimage.sum(ink, lab, range(1, k + 1))) if sz > 400])
