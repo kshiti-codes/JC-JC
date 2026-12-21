@@ -104,6 +104,8 @@ const CSS = `
 /* Figures painted on cream paper: multiply makes the paper vanish into the ivory floor, the mask softens its edge. */
 /* Scenes with their own floor: fade the sides and top so they melt into the hall. */
 .uw .banner{z-index:5;top:calc(100cqh - var(--ah)*.86);width:calc(var(--step)*.5);aspect-ratio:670/1261;container-type:size}
+/* a soft ivory glow behind the scroll, so the painted palace behind it stays quiet */
+.uw .banner::before{content:"";position:absolute;z-index:-1;inset:-6% -42% -10%;background:radial-gradient(closest-side at 50% 58%,rgba(251,245,230,.92),rgba(251,245,230,.7) 45%,rgba(251,245,230,.3) 75%,rgba(251,245,230,0));pointer-events:none}
 .uw .banner .cloth{position:relative;width:100%;height:100%;clip-path:inset(0 0 83% 0);transition:clip-path 1.5s cubic-bezier(.3,.7,.25,1) .1s}
 .uw .banner img{width:100%;height:100%}
 .uw .banner .text{position:absolute;left:25%;right:25%;top:21%;bottom:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance;isolation:isolate;opacity:0;transition:opacity .9s ease .9s}
