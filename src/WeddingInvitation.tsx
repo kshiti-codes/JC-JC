@@ -25,6 +25,7 @@ const ART = {
     scroll: ART_DIR + "scroll.png",
     toran: ART_DIR + "toran.png",
     ceremony: ART_DIR + "ceremony.jpg",
+    ceremonyWide: ART_DIR + "ceremony-wide.jpg",
 }
 type ArtKey = keyof typeof ART
 
@@ -44,8 +45,19 @@ const CSS = `
 .uw .strip{position:relative;display:flex;width:max-content;height:100%;overflow:clip;isolation:isolate}
 .uw .strip{--tuck:0px}
 .uw .shore{margin-left:calc(-1*var(--tuck))}
-/* The last page: the whole lakeside-mandap painting at full height, centred on the scene. */
+/* The last page: the lakeside-mandap painting at full height, centred. Tall version on portrait
+   screens, wide version on landscape ones (it fills the screen, trimming only what does not fit). */
 .uw .shore .ceremony{position:absolute;z-index:2;top:0;left:50%;translate:-50% 0;height:100%;width:auto;max-width:none}
+.uw .shore .wide{display:none;width:100%;object-fit:cover}
+.uw .wedding-card{z-index:6;left:0;right:0;top:3.5cqh;display:flex;justify-content:center}
+.uw .wedding-card>.veil{width:min(86cqw,480px)}
+@container (min-aspect-ratio:1/1){
+ .uw .shore .tall{display:none}
+ .uw .shore .wide{display:block}
+ /* the wide painting has little empty sky: the details go to the top-left corner, clear of the mandap */
+ .uw .wedding-card{right:auto;left:2cqw;top:2cqh}
+ .uw .wedding-card>.veil{width:min(30cqw,400px);zoom:.82}
+}
 .uw .scene{position:relative;flex:0 0 auto;width:100cqw;height:100%}
 .uw .lake{position:absolute;z-index:0;inset:0;background-repeat:repeat-x;background-size:auto 100%;background-position:calc(50cqw - 143cqh) 0}
 .uw .ground{position:absolute;z-index:2;left:0;right:0;bottom:0;height:calc(var(--bar) + var(--step)*.36);background:linear-gradient(180deg,transparent,#F9F4EB 26%)}
@@ -427,15 +439,10 @@ export default function WeddingInvitation() {
             </section>
 
             <section className="scene shore" data-stop="" aria-label={SCENES[3]}>
-                {art("ceremony", "ceremony")}
-                <div
-                    className="abs center"
-                    style={{ zIndex: 6, left: 0, right: 0, top: "3.5cqh", display: "flex", justifyContent: "center" }}
-                >
-                    <div
-                        className="veil rise"
-                        style={{ width: "min(86cqw,480px)", "--veil": 0.72, ...delay(0.15) } as CSSProperties}
-                    >
+                {art("ceremony", "ceremony tall")}
+                {art("ceremonyWide", "ceremony wide")}
+                <div className="abs center wedding-card">
+                    <div className="veil rise" style={{ "--veil": 0.72, ...delay(0.15) } as CSSProperties}>
                         <p className="hi">{p.ceremony.invocation}</p>
                         <h2 className="display title">{p.ceremony.title}</h2>
                         <p className="it" style={{ marginTop: 4 }}>

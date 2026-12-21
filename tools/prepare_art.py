@@ -110,8 +110,9 @@ import shutil
 shutil.copyfile(g("421f5009f2a8678c.jpeg"), OUT / "room.jpg")    # palace room behind the invitation
 shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
 shutil.copyfile(SRC / "1723238A-8F9D-4EF5-8D9E-ACE0B996E719.png", OUT / "opener.png")  # 21:9 opener, never split
-shutil.copyfile(g("87032379069d1fbc.jpeg"), OUT / "ceremony.jpg")  # lakeside mandap: the last page
-print("room.jpg, arcade.jpg, opener.png, ceremony.jpg copied")
+shutil.copyfile(g("87032379069d1fbc.jpeg"), OUT / "ceremony.jpg")  # lakeside mandap: the last page (phones)
+shutil.copyfile(g("d0be1d41d95f1454.jpeg"), OUT / "ceremony-wide.jpg")  # the same, wide (desktop, landscape)
+print("room.jpg, arcade.jpg, opener.png, ceremony.jpg, ceremony-wide.jpg copied")
 
 # ---------- Lake backdrop: river, bridge and town, without the painted gate ----------
 # Left part of the panorama plus its mirror image, so it repeats sideways with no seam.
