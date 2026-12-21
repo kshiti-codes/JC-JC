@@ -59,6 +59,9 @@ const CSS = `
 .op-cam>.base{position:absolute;inset:0;width:100%;height:100%}
 .op-leaves{position:absolute;perspective:900px;perspective-origin:50% 55%;pointer-events:none}
 .op-leaves img{position:absolute;top:0;height:100%}
+.op-dress{position:absolute;pointer-events:none}
+.op-flame{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,150,.85),rgba(255,190,90,.35) 55%,rgba(255,170,60,0));mix-blend-mode:screen;animation:op-flicker 2.4s ease-in-out infinite}
+@keyframes op-flicker{0%,100%{opacity:.75;transform:scale(1)}30%{opacity:1;transform:scale(1.12)}55%{opacity:.82;transform:scale(.96)}80%{opacity:.95;transform:scale(1.06)}}
 .op-door{position:absolute;border:0;padding:0;background:none;cursor:pointer;border-radius:46% 46% 4px 4px/30% 30% 4px 4px}
 .op-door i{position:absolute;left:50%;top:55%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 70%,transparent);animation:op-ring 1.8s ease-out infinite}
 @keyframes op-ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.35);opacity:0}}
@@ -66,7 +69,7 @@ const CSS = `
 .op-script{font-family:"Great Vibes",cursive;font-size:max(30px,calc(var(--u)*7.2));line-height:1.05}
 .op-names{font-family:"Great Vibes",cursive;font-size:max(20px,calc(var(--u)*4.2));color:#7a4a2a}
 .op-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 56px);translate:-50% 0;padding:8px 16px;border-radius:99px;background:color-mix(in srgb,var(--ivory) 88%,transparent);color:var(--ink);font-size:15px;transition:opacity .6s ease;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.op-door i{animation:none;opacity:.8}}
+@media (prefers-reduced-motion:reduce){.op-door i,.op-flame{animation:none;opacity:.8}}
 `
 
 export default function Opener({ onDone }: { onDone: () => void }) {
@@ -354,6 +357,10 @@ export default function Opener({ onDone }: { onDone: () => void }) {
                         style={{ right: 0, width: `${((PX.x1 - PX.seam) / (PX.x1 - PX.x0)) * 100}%`, transformOrigin: "100% 50%" }}
                     />
                 </div>
+                {/* the door's dressing: toran, marigold strands and two lit diyas; it stays while the leaves swing */}
+                <img className="op-dress" src={`${ART}door-decor.png`} alt="" style={box(1140, 228, 1320, 400)} />
+                <i className="op-flame" style={box(1176, 292, 1191, 307)} />
+                <i className="op-flame" style={{ ...box(1279, 292, 1294, 307), animationDelay: "-.7s" }} />
                 <button
                     ref={door}
                     type="button"
