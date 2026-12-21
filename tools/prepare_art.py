@@ -28,19 +28,6 @@ def trim(im: Image.Image, pad=2) -> Image.Image:
                     min(xs.max() + pad + 1, im.width), min(ys.max() + pad + 1, im.height)))
 
 
-def on_paper(path: Path, margin=24) -> Image.Image:
-    """Figures painted on cream paper: crop to the painting (lossless).
-    The page blends the paper away (multiply + soft edge mask), so no pixel is erased."""
-    rgb = np.array(Image.open(path).convert("RGB")).astype(np.float32)
-    paper = np.median(rgb[:40].reshape(-1, 3), axis=0)
-    ink = np.linalg.norm(rgb - paper, axis=2) > 45
-    ink = ndimage.binary_opening(ink, iterations=2)
-    ys, xs = np.where(ink)
-    h, w = ink.shape
-    box = (max(xs.min() - margin, 0), max(ys.min() - margin, 0), min(xs.max() + margin, w), min(ys.max() + margin, h))
-    return Image.open(path).convert("RGB").crop(box)
-
-
 # ---------- Opener door: the two leaves of the painted door, traced by hand ----------
 # The door blends with the stone, so colour thresholds fail: the outline is a hand-picked polygon
 # (image px), checked by overlay. The page clips the same polygon (in %) out of the painting.
@@ -101,14 +88,6 @@ for key, h in {
     "guests": "94eb2c13ed1a6390.png",    # seated guests facing the priest
 }.items():
     save(trim(Image.open(g(h)).convert("RGBA")), f"{key}.png")
-
-# ---------- Figures painted on paper: lift them off the paper ----------
-for key, h in {
-    "haldi": "582568fb118cfe88 3.jpeg",  # couple at haldi
-    "ladies": "582568fb118cfe88 2.jpeg", # ladies' gathering (mehendi)
-    "baraat": "582568fb118cfe88.jpeg",   # groom's procession
-}.items():
-    save(on_paper(g(h)), f"{key}.png")
 
 # ---------- Full painting, copied untouched ----------
 import shutil

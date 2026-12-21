@@ -8,7 +8,7 @@ import {
     type CSSProperties,
     type ReactNode,
 } from "react"
-import { content, type Picture } from "./content"
+import { content } from "./content"
 import Opener from "./Opener"
 
 /**
@@ -26,23 +26,10 @@ const ART = {
     toran: ART_DIR + "toran.png",
     mandap: ART_DIR + "mandap.png",
     guests: ART_DIR + "guests.png",
-    haldi: ART_DIR + "haldi.png",
-    ladies: ART_DIR + "ladies.png",
-    baraat: ART_DIR + "baraat.png",
 }
 type ArtKey = keyof typeof ART
 
 const SCENES = ["Gate", "Invitation", "Celebrations", "Ceremony"]
-
-// The picture under each scroll: width, sideways nudge and height off the floor, all in scroll-steps.
-// "paper" pictures are painted on cream paper: the page blends the paper away.
-const PICTURES: Record<Exclude<Picture, "none">, { w: number; x?: number; y?: number; paper?: boolean; soft?: boolean }> = {
-    haldi: { w: 0.86, paper: true },
-    ladies: { w: 0.86, paper: true },
-    baraat: { w: 0.9, paper: true },
-    guests: { w: 0.8, soft: true },
-    mandap: { w: 0.56 },
-}
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Marcellus&family=Rasa:ital,wght@0,400;0,500;0,600;1,500&family=Tiro+Devanagari+Hindi&display=swap');
@@ -97,11 +84,8 @@ const CSS = `
 .uw .hall .at{position:absolute;left:calc(50cqw + var(--i)*var(--step));translate:-50% 0;max-width:none}
 /* The celebrations room: one painted arch for every two functions, side by side like a colonnade. */
 .uw .hall .arcade{z-index:3;bottom:0;height:var(--ah);width:var(--step)}
-.uw .hall .people{z-index:6;height:auto;bottom:calc(var(--ah)*.035 + var(--y)*var(--step));width:calc(var(--w)*var(--step));margin-left:calc(var(--x)*var(--step))}
 /* Figures painted on cream paper: multiply makes the paper vanish into the ivory floor, the mask softens its edge. */
-.uw .hall .people.paper{mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent);-webkit-mask-size:100% 125%;mask-size:100% 125%;-webkit-mask-position:50% 0;mask-position:50% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 /* Scenes with their own floor: fade the sides and top so they melt into the hall. */
-.uw .hall .people.soft{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 22%);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent),linear-gradient(180deg,transparent,#000 22%);-webkit-mask-composite:source-in;mask-composite:intersect}
 .uw .banner{z-index:5;top:calc(100cqh - var(--ah)*.86);width:calc(var(--step)*.5);aspect-ratio:670/1261;container-type:size}
 .uw .banner .cloth{position:relative;width:100%;height:100%;clip-path:inset(0 0 83% 0);transition:clip-path 1.5s cubic-bezier(.3,.7,.25,1) .1s}
 .uw .banner img{width:100%;height:100%}
@@ -423,27 +407,6 @@ export default function WeddingInvitation() {
                         decoding="async"
                     />
                 ))}
-                {p.events.map((e, i) => {
-                    const pic = e.picture !== "none" ? PICTURES[e.picture] : undefined
-                    return pic ? (
-                        <img
-                            key={i}
-                            className={cx("at people", pic.paper && "paper", pic.soft && "soft")}
-                            style={
-                                {
-                                    ...at(i),
-                                    "--w": pic.w,
-                                    "--x": pic.x ?? 0,
-                                    "--y": pic.y ?? 0,
-                                } as CSSProperties
-                            }
-                            src={ART[e.picture as ArtKey]}
-                            alt=""
-                            draggable={false}
-                            decoding="async"
-                        />
-                    ) : null
-                })}
                 {p.events.map((e, i) => (
                     <div key={i} className="at banner" style={at(i)}>
                         <div className="cloth">

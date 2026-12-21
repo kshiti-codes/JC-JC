@@ -1,7 +1,5 @@
-// Everything a guest reads, plus colours and which picture goes with which function.
+// Everything a guest reads, plus colours.
 // Edit here; the invitation picks it up on the next build. (This replaces Framer's property panel.)
-
-export type Picture = "haldi" | "ladies" | "baraat" | "guests" | "mandap" | "none"
 
 export const content = {
     colors: {
@@ -32,22 +30,20 @@ export const content = {
         title: "The Celebrations",
         subtitle: "days by the lake, memories forever",
     },
-    // picture: haldi (couple at haldi), ladies (ladies' gathering), baraat (groom's procession),
-    //          guests (priest & seated guests), mandap, none
     events: [
-        { name: "ગણેશ સ્થાપના / મંડપ મહુરત", date: "Sat, 13 February", time: "3:00 PM", venue: "", picture: "mandap" },
-        { name: "હલ્દી", date: "Sat, 13 February", time: "4:30 PM", venue: "", picture: "haldi" },
-        { name: "ભોજન સમારંભ", date: "Sat, 13 February", time: "7:00 PM", venue: "", picture: "none" },
-        { name: "ગ્રહશાંતિ", date: "Sun, 14 February", time: "9:00 AM", venue: "", picture: "guests" },
-        { name: "મોસાળુ", date: "Sun, 14 February", time: "11:00 AM", venue: "", picture: "ladies" },
-        { name: "જવારા", date: "Sun, 14 February", time: "11:30 AM", venue: "", picture: "none" },
-        { name: "ભોજન સમારંભ", date: "Sun, 14 February", time: "12:30 PM", venue: "", picture: "none" },
-        { name: "ગરબા નાઇટ", date: "Sun, 14 February", time: "8:30 PM", venue: "", picture: "ladies" },
-        { name: "જાન પ્રસ્થાન", date: "Mon, 15 February", time: "1:00 PM", venue: "", picture: "baraat" },
-        { name: "હસ્ત મેળાપ", date: "Mon, 15 February", time: "4:00 PM", venue: "", picture: "mandap" },
-        { name: "ભોજન સમારંભ", date: "Mon, 15 February", time: "7:00 PM", venue: "", picture: "none" },
-        { name: "રિસેપ્શન", date: "Mon, 15 February", time: "8:00 PM", venue: "", picture: "haldi" },
-    ] as { name: string; date: string; time: string; venue: string; picture: Picture }[],
+        { name: "ગણેશ સ્થાપના / મંડપ મહુરત", date: "Sat, 13 February", time: "3:00 PM", venue: "" },
+        { name: "હલ્દી", date: "Sat, 13 February", time: "4:30 PM", venue: "" },
+        { name: "ભોજન સમારંભ", date: "Sat, 13 February", time: "7:00 PM", venue: "" },
+        { name: "ગ્રહશાંતિ", date: "Sun, 14 February", time: "9:00 AM", venue: "" },
+        { name: "મોસાળુ", date: "Sun, 14 February", time: "11:00 AM", venue: "" },
+        { name: "જવારા", date: "Sun, 14 February", time: "11:30 AM", venue: "" },
+        { name: "ભોજન સમારંભ", date: "Sun, 14 February", time: "12:30 PM", venue: "" },
+        { name: "ગરબા નાઇટ", date: "Sun, 14 February", time: "8:30 PM", venue: "" },
+        { name: "જાન પ્રસ્થાન", date: "Mon, 15 February", time: "1:00 PM", venue: "" },
+        { name: "હસ્ત મેળાપ", date: "Mon, 15 February", time: "4:00 PM", venue: "" },
+        { name: "ભોજન સમારંભ", date: "Mon, 15 February", time: "7:00 PM", venue: "" },
+        { name: "રિસેપ્શન", date: "Mon, 15 February", time: "8:00 PM", venue: "" },
+    ] as { name: string; date: string; time: string; venue: string }[],
     ceremony: {
         invocation: "शुभ विवाह",
         title: "Wedding",
