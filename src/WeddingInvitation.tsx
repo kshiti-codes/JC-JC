@@ -26,7 +26,6 @@ const ART = {
     toran: ART_DIR + "toran.png",
     mandap: ART_DIR + "mandap.png",
     guests: ART_DIR + "guests.png",
-    haldi: ART_DIR + "haldi.png",
 }
 type ArtKey = keyof typeof ART
 
@@ -86,7 +85,7 @@ const CSS = `
 /* The celebrations room: one painted arch for every two functions, side by side like a colonnade. */
 .uw .hall .arcade{z-index:3;bottom:0;height:var(--ah);width:var(--step)}
 /* A function's picture (a cut-out), standing on the arch floor in front, under its scroll. */
-.uw .hall .people{z-index:4;height:auto;bottom:calc(var(--ah)*.035);width:calc(var(--step)*.74);filter:drop-shadow(0 6px 6px rgba(80,55,25,.18))}
+.uw .hall .people{z-index:4;width:auto;height:auto;max-width:calc(var(--step)*.78);max-height:calc(var(--step)*.62);bottom:calc(var(--ah)*.035);filter:drop-shadow(0 6px 6px rgba(80,55,25,.18))}
 /* Figures painted on cream paper: multiply makes the paper vanish into the ivory floor, the mask softens its edge. */
 /* Scenes with their own floor: fade the sides and top so they melt into the hall. */
 .uw .banner{z-index:5;top:calc(100cqh - var(--ah)*.86);width:calc(var(--step)*.5);aspect-ratio:670/1261;container-type:size}
@@ -412,7 +411,7 @@ export default function WeddingInvitation() {
                 ))}
                 {p.events.map((e, i) =>
                     e.picture ? (
-                        <img key={i} className="at people" style={at(i)} src={ART[e.picture]} alt="" draggable={false} decoding="async" />
+                        <img key={i} className="at people" style={at(i)} src={`${ART_DIR}${e.picture}.png`} alt="" draggable={false} decoding="async" />
                     ) : null
                 )}
                 {p.events.map((e, i) => (

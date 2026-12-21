@@ -89,20 +89,23 @@ for key, h in {
 }.items():
     save(trim(Image.open(g(h)).convert("RGBA")), f"{key}.png")
 
-# ---------- Haldi couple, painted on cream paper: lift the figures off the paper ----------
+# ---------- Function pictures, painted on cream paper: lift the figures off the paper ----------
 # Solid matte (no colour-to-alpha, so the figures stay fully opaque): everything clearly darker than the
 # paper, gaps closed, holes filled, specks dropped, edge softened by about a pixel. Pixels are untouched.
 from PIL import ImageFilter
-hc = Image.open(SRC / "haldi-couple.jpeg").convert("RGB")
-ha = np.asarray(hc).astype(int)
-ink = np.abs(ha - np.median(ha[50:300, 50:300].reshape(-1, 3), 0)).sum(2) > 100
-ink[-4:] = False  # a stray coloured line along the very bottom edge
-ink = ndimage.binary_opening(ndimage.binary_fill_holes(ndimage.binary_closing(ink, iterations=4)), iterations=3)
-lab, k = ndimage.label(ink)
-ink = np.isin(lab, [i + 1 for i, sz in enumerate(ndimage.sum(ink, lab, range(1, k + 1))) if sz > 400])
-cut = hc.copy()
-cut.putalpha(Image.fromarray((ink * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)))
-save(trim(cut), "haldi.png")
+FUNCTIONS = ["haldi-couple", "ganesh-sthapna", "grah-shanti", "mosalu", "jawara", "jaan-prasthan", "hast-melap", "reception"]
+THRESH = {"reception": 150}  # its pink wash is darker than the others'
+for name in FUNCTIONS:
+    hc = Image.open(SRC / f"{name}.jpeg").convert("RGB")
+    ha = np.asarray(hc).astype(int)
+    ink = np.abs(ha - np.median(ha[50:300, 50:300].reshape(-1, 3), 0)).sum(2) > THRESH.get(name, 100)
+    ink[-4:] = False  # a stray coloured line along the very bottom edge
+    ink = ndimage.binary_opening(ndimage.binary_fill_holes(ndimage.binary_closing(ink, iterations=4)), iterations=3)
+    lab, k = ndimage.label(ink)
+    ink = np.isin(lab, [i + 1 for i, sz in enumerate(ndimage.sum(ink, lab, range(1, k + 1))) if sz > 400])
+    cut = hc.copy()
+    cut.putalpha(Image.fromarray((ink * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)))
+    save(trim(cut), ("haldi" if name == "haldi-couple" else name) + ".png")
 
 # ---------- Full painting, copied untouched ----------
 import shutil
