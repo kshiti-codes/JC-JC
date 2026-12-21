@@ -54,25 +54,6 @@ print("DOOR %", dict(x0=pct(bx0, W), x1=pct(bx1, W), y0=pct(by0, H), y1=pct(by1,
 deco = Image.open(g("58fc7029d2c126b1.png")).convert("RGBA")
 save(trim(deco.crop((0, 0, deco.width, 272))), "toran.png")
 
-# ---------- Opener door dressing: the toran, marigold strands and two hanging diyas from the same sheet ----------
-# Drawn at 4x painting px over the box DECOR (painting px); it stays put in front of the door while the leaves swing.
-DA = np.array(deco)
-dlab, _ = ndimage.label(ndimage.binary_closing(DA[..., 3] > 20, iterations=3))
-def piece(x, y):  # the sheet element under one of its pixels, on its own
-    i = dlab[y, x]; sl = ndimage.find_objects(dlab)[i - 1]
-    c = DA[sl].copy(); c[..., 3] = np.where(dlab[sl] == i, c[..., 3], 0)
-    return Image.fromarray(c)
-lamp, strand = piece(381, 1290), piece(582, 1200)  # the long-chain diya, the orange marigold strand
-DECOR, S = (1140, 228, 1320, 400), 4
-dress = Image.new("RGBA", ((DECOR[2] - DECOR[0]) * S, (DECOR[3] - DECOR[1]) * S))
-def put(im, cx, top, w):
-    im = im.resize((round(w * S), round(im.height * w * S / im.width)), Image.LANCZOS)
-    dress.alpha_composite(im, (round((cx - DECOR[0]) * S - im.width / 2), round((top - DECOR[1]) * S)))
-put(strand, 1162, 248, 8); put(strand, 1306, 248, 8)
-put(lamp, 1176, 250, 19); put(lamp.transpose(Image.FLIP_LEFT_RIGHT), 1294, 250, 19)
-put(trim(deco.crop((0, 0, deco.width, 272))), (1184 + 1299) / 2, 244, 134)
-save(dress, "door-decor.png")
-
 # ---------- Cut-outs that are already transparent ----------
 for key, h in {
     "scroll": "b36eabfe91ab8e9d.png",    # hanging banner for each function
