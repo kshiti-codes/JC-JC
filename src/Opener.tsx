@@ -5,7 +5,7 @@ import { content } from "./content"
  * Opener: one 21:9 painting (never split) seen through a virtual camera, as one continuous shot.
  * Everything is a function of ONE progress value p in [0, pan + door]: the pan along the full-height painting
  * (the invitation written in its sky, like the reference cover), until the door is in the middle,
- * the zoom into the painted door, its two leaves swinging open, the glow behind them, the room
+ * the zoom into the painted door, its two leaves swinging open, the riverside room seen through them, the room
  * appearing through the doorway, and the cover fading out. Scrolling back reverses every step.
  * Input only moves a target; the shown value eases towards it every frame (same follower as the
  * Celebrations glide), so wheel, touch and buttons all move with the same smoothness.
@@ -32,7 +32,6 @@ const HOLE = `polygon(evenodd,0% 0%,100% 0%,100% 100%,${pctX(PX.x0)}% 100%,${POL
 // Door phase, as parts of q in [0, 1]
 const ZOOM = [0, 0.6] // the camera centres on the door
 const SWING = [0.25, 0.65] // the leaves open
-const ROOM = [0.55, 0.9] // the glow clears and the room shows through the doorway
 const PUSH = [0.6, 1] // the camera walks through the doorway
 const FADE = [0.8, 1] // only then does the cover fade out
 const DOOR_ON_SCREEN = 0.42 // door height / screen height at the end of the zoom
@@ -56,12 +55,12 @@ const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
 .op{position:absolute;inset:0;z-index:30;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .op img{display:block;-webkit-user-drag:none}
-.op-fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(28px) saturate(1.1);transform:scale(1.25)}
+.op-back{position:absolute;inset:0;background:linear-gradient(180deg,#f3ddd2 0%,#f6e8dc 35%,#f8f0e4 70%,#f7efe3 100%)}
+.op-back img{position:absolute;top:0;left:50%;height:100%;width:auto;max-width:none;translate:-50% 0}
 .op-cam{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .op-cam>.base{position:absolute;inset:0;width:100%;height:100%}
 .op-leaves{position:absolute;perspective:900px;perspective-origin:50% 55%;pointer-events:none}
 .op-leaves img{position:absolute;top:0;height:100%}
-.op-leaves .glow{left:0;width:100%;opacity:0}
 .op-front{position:absolute;pointer-events:none}
 .op-door{position:absolute;border:0;padding:0;background:none;cursor:pointer;border-radius:46% 46% 4px 4px/30% 30% 4px 4px}
 .op-door i{position:absolute;left:50%;top:55%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 70%,transparent);animation:op-ring 1.8s ease-out infinite}
@@ -75,12 +74,10 @@ const CSS = `
 
 export default function Opener({ onDone }: { onDone: () => void }) {
     const root = useRef<HTMLDivElement>(null)
-    const fill = useRef<HTMLImageElement>(null)
     const cam = useRef<HTMLDivElement>(null)
     const base = useRef<HTMLImageElement>(null)
     const leafL = useRef<HTMLImageElement>(null)
     const leafR = useRef<HTMLImageElement>(null)
-    const glow = useRef<HTMLImageElement>(null)
     const door = useRef<HTMLButtonElement>(null)
     const sky = useRef<HTMLDivElement>(null)
     const hint = useRef<HTMLDivElement>(null)
@@ -175,15 +172,13 @@ export default function Opener({ onDone }: { onDone: () => void }) {
             // the invitation is written in the sky, in the first view of the painting
             sky.current!.style.left = `${Math.min(45, (vw / 2 / W()) * 100)}%`
 
-            // the door: leaves swing, the glow covers the doorway, then clears to show the room behind
+            // the door: leaves swing, the room behind shows through the doorway
             const swing = ease(part(q, SWING))
             leafL.current!.style.transform = `rotateY(${84 * swing}deg)`
             leafR.current!.style.transform = `rotateY(${-84 * swing}deg)`
             leafL.current!.style.filter = leafR.current!.style.filter = swing ? `brightness(${1 - 0.3 * swing})` : ""
             const open = q >= SWING[0] // the leaves still cover the whole doorway at this moment
             base.current!.style.clipPath = open ? HOLE : ""
-            glow.current!.style.opacity = String(open ? 1 - ease(part(q, ROOM)) : 0)
-            fill.current!.style.opacity = String(1 - part(q, [0.4, 0.55])) // the painting covers the screen by then
             if (!fading) el.style.opacity = String(1 - part(q, FADE))
 
             // the ring on the door, and the hint at the start
@@ -337,16 +332,18 @@ export default function Opener({ onDone }: { onDone: () => void }) {
     return (
         <div className="op" ref={root} role="group" aria-label={`${content.couple.names}: ${t.invited}`}>
             <style>{CSS}</style>
-            <img className="op-fill" ref={fill} src={SRC} alt="" />
+            {/* behind the painting: the invitation room exactly as it lies under the opener, seen only through the open door */}
+            <div className="op-back">
+                <img src={`${ART}room.jpg`} alt="" draggable={false} />
+            </div>
             <div className="op-cam" ref={cam}>
                 <img className="base" ref={base} src={SRC} alt="" draggable={false} />
                 <div className="op-sky" ref={sky} style={{ top: "13%" }}>
                     <div className="op-script">{t.invited}</div>
                     <div className="op-names">{content.couple.names}</div>
                 </div>
-                {/* the painted door's own leaves, locked to it, with the glow behind them */}
+                {/* the painted door's own leaves, locked to it, the room behind them */}
                 <div className="op-leaves" style={box(PX.x0, PX.y0, PX.x1, PX.y1)}>
-                    <img className="glow" ref={glow} src={`${ART}door-glow.png`} alt="" />
                     <img
                         ref={leafL}
                         src={`${ART}door-l.png`}

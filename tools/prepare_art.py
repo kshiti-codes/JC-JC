@@ -61,16 +61,6 @@ save(Image.fromarray(np.dstack([rgb, front * 255]).astype(np.uint8)[fr[1]:fr[3],
 filled = cv2.inpaint(rgb, (fb * 255).astype(np.uint8), 4, cv2.INPAINT_TELEA)
 for name, a0, a1 in [("door-l.png", bx0, SEAM), ("door-r.png", SEAM, bx1)]:
     save(Image.fromarray(np.dstack([filled, door * 255]).astype(np.uint8)[by0:by1, a0:a1], "RGBA"), name)
-# Plain warm glow in the doorway's shape (drawn 4x for a clean edge; it is a smooth gradient, no detail lost).
-S = 4
-gw, gh = (bx1 - bx0) * S, (by1 - by0) * S
-yy, xx = np.mgrid[0:gh, 0:gw]
-r = np.clip(np.hypot((xx / gw - 0.5) / 0.7, (yy / gh - 0.62) / 0.6), 0, 1)[..., None]
-inner, mid, outer = np.array([255, 244, 214]), np.array([246, 207, 134]), np.array([233, 169, 85])
-col = np.where(r < 0.55, inner + (mid - inner) * (r / 0.55), mid + (outer - mid) * ((r - 0.55) / 0.45))
-gm = Image.new("L", (gw, gh), 0)
-ImageDraw.Draw(gm).polygon([((x - bx0) * S, (y - by0) * S) for x, y in POLY], fill=255)
-save(Image.fromarray(np.dstack([col, np.array(gm)]).astype(np.uint8), "RGBA"), "door-glow.png")
 W, H = op.size
 pct = lambda v, t: round(v / t * 100, 4)
 print("DOOR %", dict(x0=pct(bx0, W), x1=pct(bx1, W), y0=pct(by0, H), y1=pct(by1, H), seam=pct(SEAM - bx0, bx1 - bx0)))
@@ -107,7 +97,7 @@ for name in FUNCTIONS:
 
 # ---------- Full painting, copied untouched ----------
 import shutil
-shutil.copyfile(g("421f5009f2a8678c.jpeg"), OUT / "room.jpg")    # palace room behind the invitation
+shutil.copyfile(SRC / "ghat-mandap.jpg", OUT / "room.jpg")           # riverside mandap: behind the door and the invitation
 shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
 shutil.copyfile(SRC / "1723238A-8F9D-4EF5-8D9E-ACE0B996E719.png", OUT / "opener.png")  # 21:9 opener, never split
 shutil.copyfile(g("87032379069d1fbc.jpeg"), OUT / "ceremony.jpg")  # lakeside mandap: the last page (phones)

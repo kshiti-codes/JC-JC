@@ -60,8 +60,11 @@ const CSS = `
 .uw .scene{position:relative;flex:0 0 auto;width:100cqw;height:100%}
 .uw .lake{position:absolute;z-index:0;inset:0;background:linear-gradient(180deg,#f3ddd2 0%,#f6e8dc 35%,#f8f0e4 70%,#f7efe3 100%)}
 .uw .ground{position:absolute;z-index:2;left:0;right:0;bottom:0;height:calc(var(--bar) + var(--step)*.36);background:linear-gradient(180deg,transparent,#F9F4EB 26%)}
-/* The palace room, shown whole: the room is as wide as the painting at full height. */
-.uw .room{width:max(100cqw,calc(100cqh*1493/640))}
+/* The riverside room: the painting whole at full height, centred (sides cropped on narrow phones). */
+.uw .room .painting{left:50%;right:auto;width:auto;max-width:none;translate:-50% 0}
+/* its words wait until the guest is through the door */
+.uw .room .veil{transition:opacity 1.2s ease}
+.uw .intro .room .veil{opacity:0}
 .uw .painting{position:absolute;z-index:3;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .uw .abs{position:absolute}
 .uw img{display:block;-webkit-user-drag:none;user-select:none}
