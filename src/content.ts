@@ -32,7 +32,7 @@ export const content = {
     },
     events: [
         { name: "ગણેશ સ્થાપના / મંડપ મહુરત", date: "Sat, 13 February", time: "3:00 PM", venue: "" },
-        { name: "હલ્દી", date: "Sat, 13 February", time: "4:30 PM", venue: "" },
+        { name: "હલ્દી", date: "Sat, 13 February", time: "4:30 PM", venue: "", picture: "haldi" },
         { name: "ભોજન સમારંભ", date: "Sat, 13 February", time: "7:00 PM", venue: "" },
         { name: "ગ્રહશાંતિ", date: "Sun, 14 February", time: "9:00 AM", venue: "" },
         { name: "મોસાળુ", date: "Sun, 14 February", time: "11:00 AM", venue: "" },
@@ -43,7 +43,7 @@ export const content = {
         { name: "હસ્ત મેળાપ", date: "Mon, 15 February", time: "4:00 PM", venue: "" },
         { name: "ભોજન સમારંભ", date: "Mon, 15 February", time: "7:00 PM", venue: "" },
         { name: "રિસેપ્શન", date: "Mon, 15 February", time: "8:00 PM", venue: "" },
-    ] as { name: string; date: string; time: string; venue: string }[],
+    ] as { name: string; date: string; time: string; venue: string; picture?: "haldi" }[],
     ceremony: {
         invocation: "शुभ विवाह",
         title: "Wedding",
