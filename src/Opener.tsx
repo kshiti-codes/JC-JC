@@ -11,21 +11,19 @@ import { content } from "./content"
  * Celebrations glide), so wheel, touch and buttons all move with the same smoothness.
  */
 
-const SRC = `${import.meta.env.BASE_URL}art/opener.png`
+const SRC = `${import.meta.env.BASE_URL}art/opener.jpg`
 const ART = `${import.meta.env.BASE_URL}art/`
 const IW = 1493,
     IH = 640,
     AR = IW / IH
 // The painted door, traced by hand on the painting (tools/prepare_art.py uses the same points).
-const PX = { x0: 1146, x1: 1256, y0: 287, y1: 479, seam: 1200 }
-const POLY: [number, number][] = [[1146, 479], [1146, 345], [1148, 330], [1150, 319], [1158, 308], [1172, 299], [1186, 292],
-    [1200, 287], [1214, 292], [1228, 299], [1242, 308], [1250, 319], [1253, 330], [1256, 345], [1256, 479]]
+const PX = { x0: 1184, x1: 1299, y0: 265, y1: 471, seam: 1240 }
+const POLY: [number, number][] = [[1184, 471], [1184, 341], [1186, 321], [1188, 309], [1192, 301], [1198, 293], [1207, 285], [1219, 277],
+    [1233, 269], [1240, 265], [1247, 269], [1261, 277], [1273, 285], [1282, 293], [1288, 301], [1292, 305], [1294, 309], [1296, 321], [1298, 341], [1299, 471]]
 const pctX = (x: number) => (x / IW) * 100
 const pctY = (y: number) => (y / IH) * 100
 const DOOR = { x0: pctX(PX.x0), x1: pctX(PX.x1), y0: pctY(PX.y0), y1: pctY(PX.y1) }
 const DOOR_C = { x: (DOOR.x0 + DOOR.x1) / 2, y: (DOOR.y0 + DOOR.y1) / 2 }
-// The lantern and garland strings that hang in front of the door: they stay while the leaves swing.
-const FRONT = { x: 1181, y: 279, w: 72, h: 67 }
 // The painting with the doorway cut out (one outline, a zero-width bridge from the bottom edge, even-odd fill).
 const HOLE = `polygon(evenodd,0% 0%,100% 0%,100% 100%,${pctX(PX.x0)}% 100%,${POLY.map(([x, y]) => `${pctX(x)}% ${pctY(y)}%`).join(",")},${pctX(PX.x0)}% ${pctY(PX.y1)}%,${pctX(PX.x0)}% 100%,0% 100%)`
 
@@ -61,7 +59,6 @@ const CSS = `
 .op-cam>.base{position:absolute;inset:0;width:100%;height:100%}
 .op-leaves{position:absolute;perspective:900px;perspective-origin:50% 55%;pointer-events:none}
 .op-leaves img{position:absolute;top:0;height:100%}
-.op-front{position:absolute;pointer-events:none}
 .op-door{position:absolute;border:0;padding:0;background:none;cursor:pointer;border-radius:46% 46% 4px 4px/30% 30% 4px 4px}
 .op-door i{position:absolute;left:50%;top:55%;width:70%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 18px color-mix(in srgb,var(--gold) 70%,transparent);animation:op-ring 1.8s ease-out infinite}
 @keyframes op-ring{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.35);opacity:0}}
@@ -357,7 +354,6 @@ export default function Opener({ onDone }: { onDone: () => void }) {
                         style={{ right: 0, width: `${((PX.x1 - PX.seam) / (PX.x1 - PX.x0)) * 100}%`, transformOrigin: "100% 50%" }}
                     />
                 </div>
-                <img className="op-front" src={`${ART}door-front.png`} alt="" style={box(FRONT.x, FRONT.y, FRONT.x + FRONT.w, FRONT.y + FRONT.h)} />
                 <button
                     ref={door}
                     type="button"

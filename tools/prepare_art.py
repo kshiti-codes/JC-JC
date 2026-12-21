@@ -32,40 +32,23 @@ def trim(im: Image.Image, pad=2) -> Image.Image:
 # The door blends with the stone, so colour thresholds fail: the outline is a hand-picked polygon
 # (image px), checked by overlay. The page clips the same polygon (in %) out of the painting.
 from PIL import ImageDraw
-op = Image.open(SRC / "1723238A-8F9D-4EF5-8D9E-ACE0B996E719.png").convert("RGB")
-POLY = [(1146, 478), (1146, 345), (1148, 330), (1150, 319), (1158, 308), (1172, 299), (1186, 292), (1200, 287),
-        (1214, 292), (1228, 299), (1242, 308), (1250, 319), (1253, 330), (1255, 345), (1255, 478)]
-SEAM = 1200
+op = Image.open(SRC / "opener-groom.jpg").convert("RGB")
+POLY = [(1184, 470), (1184, 341), (1186, 321), (1188, 309), (1192, 301), (1198, 293), (1207, 285), (1219, 277), (1233, 269),
+        (1240, 265), (1247, 269), (1261, 277), (1273, 285), (1282, 293), (1288, 301), (1292, 305), (1294, 309), (1296, 321),
+        (1298, 341), (1298, 470)]
+SEAM = 1240
 bx0, by0 = min(x for x, _ in POLY), min(y for _, y in POLY)
 bx1, by1 = max(x for x, _ in POLY) + 1, max(y for _, y in POLY) + 1  # exclusive
 m = Image.new("L", op.size, 0)
 ImageDraw.Draw(m).polygon(POLY, fill=255)
 door = np.array(m) > 0
 rgb = np.array(op)
-# The lantern and garland strings hang in front of the door: they stay put while the leaves swing.
-wood = np.median(rgb[door], axis=0)
-front = np.zeros_like(door)
-for x0, y0, x1, y1 in [(1233, 280, 1252, 345), (1182, 280, 1193, 303)]:
-    d = np.abs(rgb[y0:y1, x0:x1].astype(int) - wood).sum(2)
-    front[y0:y1, x0:x1] = d > 80
-front = ndimage.binary_closing(front, iterations=2)
-lab, k = ndimage.label(front)
-sizes = ndimage.sum(front, lab, range(1, k + 1))
-front = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= 25])
-front = ndimage.binary_dilation(front, iterations=1)
-fb = front & door
-fy, fx = np.where(front)
-fr = (fx.min(), fy.min(), fx.max() + 1, fy.max() + 1)
-save(Image.fromarray(np.dstack([rgb, front * 255]).astype(np.uint8)[fr[1]:fr[3], fr[0]:fr[2]], "RGBA"), "door-front.png")
-# leaves: what the lantern covered is filled with the surrounding wood
-filled = cv2.inpaint(rgb, (fb * 255).astype(np.uint8), 4, cv2.INPAINT_TELEA)
+# nothing hangs in front of this door, so the leaves are the painting itself
 for name, a0, a1 in [("door-l.png", bx0, SEAM), ("door-r.png", SEAM, bx1)]:
-    save(Image.fromarray(np.dstack([filled, door * 255]).astype(np.uint8)[by0:by1, a0:a1], "RGBA"), name)
+    save(Image.fromarray(np.dstack([rgb, door * 255]).astype(np.uint8)[by0:by1, a0:a1], "RGBA"), name)
 W, H = op.size
 pct = lambda v, t: round(v / t * 100, 4)
 print("DOOR %", dict(x0=pct(bx0, W), x1=pct(bx1, W), y0=pct(by0, H), y1=pct(by1, H), seam=pct(SEAM - bx0, bx1 - bx0)))
-print("FRONT %", dict(x0=pct(fr[0], W), x1=pct(fr[2], W), y0=pct(fr[1], H), y1=pct(fr[3], H)))
-print("POLY % of box", [(pct(x - bx0, bx1 - bx0), pct(y - by0, by1 - by0)) for x, y in POLY])
 
 # ---------- Toran: the marigold garland from the decoration sheet ----------
 deco = Image.open(g("58fc7029d2c126b1.png")).convert("RGBA")
@@ -104,10 +87,10 @@ for name in FUNCTIONS:
 import shutil
 shutil.copyfile(SRC / "ghat-mandap.jpg", OUT / "room.jpg")           # riverside mandap: behind the door and the invitation
 shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
-shutil.copyfile(SRC / "1723238A-8F9D-4EF5-8D9E-ACE0B996E719.png", OUT / "opener.png")  # 21:9 opener, never split
+shutil.copyfile(SRC / "opener-groom.jpg", OUT / "opener.jpg")  # 21:9 opener, never split
 shutil.copyfile(g("87032379069d1fbc.jpeg"), OUT / "ceremony.jpg")  # lakeside mandap: the last page (phones)
 shutil.copyfile(g("d0be1d41d95f1454.jpeg"), OUT / "ceremony-wide.jpg")  # the same, wide (desktop, landscape)
-print("room.jpg, arcade.jpg, opener.png, ceremony.jpg, ceremony-wide.jpg copied")
+print("room.jpg, arcade.jpg, opener.jpg, ceremony.jpg, ceremony-wide.jpg copied")
 
 # ---------- Lake backdrop: river, bridge and town, without the painted gate ----------
 # Left part of the panorama plus its mirror image, so it repeats sideways with no seam.
