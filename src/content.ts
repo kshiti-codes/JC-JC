@@ -28,7 +28,7 @@ export const content = {
     },
     celebrations: {
         title: "The Celebrations",
-        subtitle: "days by the lake, memories forever",
+        subtitle: "creating memories forever",
     },
     events: [
         { name: "ગણેશ સ્થાપના / મંડપ મહુરત", date: "Sat, 13 February", time: "3:00 PM", venue: "", picture: "ganesh-sthapna" },

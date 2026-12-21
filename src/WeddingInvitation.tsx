@@ -19,7 +19,6 @@ import Opener from "./Opener"
 
 const ART_DIR = `${import.meta.env.BASE_URL}art/`
 const ART = {
-    lake: ART_DIR + "lake.png",
     room: ART_DIR + "room.jpg",
     arcade: ART_DIR + "arcade.jpg",
     scroll: ART_DIR + "scroll.png",
@@ -59,7 +58,7 @@ const CSS = `
  .uw .wedding-card>.veil{width:min(30cqw,400px);zoom:.82}
 }
 .uw .scene{position:relative;flex:0 0 auto;width:100cqw;height:100%}
-.uw .lake{position:absolute;z-index:0;inset:0;background-repeat:repeat-x;background-size:auto 100%;background-position:calc(50cqw - 143cqh) 0}
+.uw .lake{position:absolute;z-index:0;inset:0;background:linear-gradient(180deg,#f3ddd2 0%,#f6e8dc 35%,#f8f0e4 70%,#f7efe3 100%)}
 .uw .ground{position:absolute;z-index:2;left:0;right:0;bottom:0;height:calc(var(--bar) + var(--step)*.36);background:linear-gradient(180deg,transparent,#F9F4EB 26%)}
 /* The palace room, shown whole: the room is as wide as the painting at full height. */
 .uw .room{width:max(100cqw,calc(100cqh*1493/640))}
@@ -315,7 +314,7 @@ export default function WeddingInvitation() {
     // ---------- The panorama: 2 Invitation, 3 Celebrations, 4 Ceremony ----------
     const strip = (
         <div className="strip" style={{ "--n": pairs * 2 } as CSSProperties}>
-            <div className="lake" style={{ backgroundImage: `url("${ART.lake}")` }} />
+            <div className="lake" />
             <div className="ground" />
 
             <section className="scene room" aria-label={SCENES[1]}>
