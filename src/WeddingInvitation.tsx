@@ -24,8 +24,7 @@ const ART = {
     arcade: ART_DIR + "arcade.jpg",
     scroll: ART_DIR + "scroll.png",
     toran: ART_DIR + "toran.png",
-    mandap: ART_DIR + "mandap.png",
-    guests: ART_DIR + "guests.png",
+    ceremony: ART_DIR + "ceremony.jpg",
 }
 type ArtKey = keyof typeof ART
 
@@ -45,6 +44,8 @@ const CSS = `
 .uw .strip{position:relative;display:flex;width:max-content;height:100%;overflow:clip;isolation:isolate}
 .uw .strip{--tuck:0px}
 .uw .shore{margin-left:calc(-1*var(--tuck))}
+/* The last page: the whole lakeside-mandap painting at full height, centred on the scene. */
+.uw .shore .ceremony{position:absolute;z-index:2;top:0;left:50%;translate:-50% 0;height:100%;width:auto;max-width:none}
 .uw .scene{position:relative;flex:0 0 auto;width:100cqw;height:100%}
 .uw .lake{position:absolute;z-index:0;inset:0;background-repeat:repeat-x;background-size:auto 100%;background-position:calc(50cqw - 143cqh) 0}
 .uw .ground{position:absolute;z-index:2;left:0;right:0;bottom:0;height:calc(var(--bar) + var(--step)*.36);background:linear-gradient(180deg,transparent,#F9F4EB 26%)}
@@ -99,11 +100,7 @@ const CSS = `
 .uw .banner h3.long{font-size:min(9.6cqw,31px);line-height:1.2}
 .uw .banner p{font-size:clamp(12px,6.4cqw,19px);line-height:1.35}
 .uw .banner .it{font-size:clamp(13px,7cqw,21px);line-height:1.15;color:var(--teal);margin-top:2.4cqh}
-.uw .fgwrap{--fg:min(57.4cqw,40cqh);position:absolute;inset:0;z-index:4;pointer-events:none}
-.uw .fg{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--bar) - 2px);height:var(--fg);width:auto;max-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 
-.uw .mandap{position:absolute;z-index:2;left:50%;translate:-50% 0;bottom:calc(var(--bar) + var(--fg)*.8);height:min(38cqh,80cqw);aspect-ratio:712/821}
-.uw .mandap img{width:100%;height:100%}
 
 .uw .bar{position:absolute;z-index:50;left:0;right:0;bottom:0;height:calc(68px + env(safe-area-inset-bottom));padding:0 18px calc(6px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 .uw .bar>*{pointer-events:auto}
@@ -114,9 +111,6 @@ const CSS = `
 @container (min-aspect-ratio:3/4){
  .uw .strip{--tuck:30cqw}
  .uw .bar{padding-left:32px;padding-right:32px}
-}
-@container (max-height:700px){
- .uw .mandap{height:31cqh}
 }
 @media (prefers-reduced-motion:reduce){
  .uw *,.uw .sway{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
@@ -433,10 +427,7 @@ export default function WeddingInvitation() {
             </section>
 
             <section className="scene shore" data-stop="" aria-label={SCENES[3]}>
-                <div className="fgwrap">
-                    <div className="mandap">{art("mandap")}</div>
-                    <div style={{ position: "relative", zIndex: 5, height: "100%" }}>{art("guests", "fg")}</div>
-                </div>
+                {art("ceremony", "ceremony")}
                 <div
                     className="abs center"
                     style={{ zIndex: 6, left: 0, right: 0, top: "3.5cqh", display: "flex", justifyContent: "center" }}

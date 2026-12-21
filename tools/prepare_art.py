@@ -84,8 +84,6 @@ save(trim(deco.crop((0, 0, deco.width, 272))), "toran.png")
 # ---------- Cut-outs that are already transparent ----------
 for key, h in {
     "scroll": "b36eabfe91ab8e9d.png",    # hanging banner for each function
-    "mandap": "2fb42ab8b795d62b.png",
-    "guests": "94eb2c13ed1a6390.png",    # seated guests facing the priest
 }.items():
     save(trim(Image.open(g(h)).convert("RGBA")), f"{key}.png")
 
@@ -112,7 +110,8 @@ import shutil
 shutil.copyfile(g("421f5009f2a8678c.jpeg"), OUT / "room.jpg")    # palace room behind the invitation
 shutil.copyfile(g("bf0f3f78bc648b96.jpeg"), OUT / "arcade.jpg")  # arch over the river: the celebrations room
 shutil.copyfile(SRC / "1723238A-8F9D-4EF5-8D9E-ACE0B996E719.png", OUT / "opener.png")  # 21:9 opener, never split
-print("room.jpg, arcade.jpg, opener.png copied")
+shutil.copyfile(g("87032379069d1fbc.jpeg"), OUT / "ceremony.jpg")  # lakeside mandap: the last page
+print("room.jpg, arcade.jpg, opener.png, ceremony.jpg copied")
 
 # ---------- Lake backdrop: river, bridge and town, without the painted gate ----------
 # Left part of the panorama plus its mirror image, so it repeats sideways with no seam.
